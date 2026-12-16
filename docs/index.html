@@ -72,7 +72,7 @@
   <div class="hero">
     <div class="icon"><img src="app-icon.webp" alt="App 图标"></div>
     <h1>A股全景监测</h1>
-    <span class="ver"><span class="dot"></span> v3.2 原生版 · code 5</span>
+    <span class="ver"><span class="dot"></span> v3.3 原生版 · code 6</span>
   </div>
 
   <div class="card">
@@ -90,22 +90,22 @@
   <div class="card">
     <h2>本次更新</h2>
     <ul class="chg">
-      <li>推送级实时 OTA：WebSocket 长连接 + 启动检查 + 6 小时兜底</li>
-      <li>系统中心新增实时推送开关与可编辑服务器地址</li>
-      <li>纯原生 Kotlin + Compose 架构，13 大模块</li>
-      <li>终端设备识别与实时网络状态</li>
+      <li>首页打开即自动联网刷新 + 前台定时轮询 + 切后台暂停省电</li>
+      <li>自动刷新间隔可配置（系统中心），最小 1000ms 防止限流</li>
+      <li>财经日历：修复月份点击无法展开详情，未覆盖月份显示诚实说明</li>
+      <li>明确标注日历为静态规律归纳 + 历法推算，仅行情为实时一手</li>
     </ul>
   </div>
 
-  <a class="dl" href="https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.2-native-push/A-share-monitor-v3.2.apk">
+  <a class="dl" href="https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.3-native-autorefresh/A-share-monitor-v3.3.apk">
     立即下载安装 APK
     <small>12.7 MB · 点击后等待下载完成</small>
   </a>
   <div class="meta">
-    <span>发布于 2026-12-16</span>
+    <span>发布于 2026-12-17</span>
     <span>Android 8.0+</span>
   </div>
-  <div class="md5" id="md5" title="点击复制 MD5">MD5: bf04cb5754f1ab7c2824a3522fcf5312（点击复制）</div>
+  <div class="md5" id="md5" title="点击复制 MD5">MD5: 3e08e9c73df5f17ef54662e409ba1b9b（点击复制）</div>
 
   <div class="card" style="margin-top:16px">
     <h2>安装步骤</h2>
@@ -130,7 +130,7 @@
 </div>
 <script>
   document.getElementById('md5').addEventListener('click',function(){
-    var t='bf04cb5754f1ab7c2824a3522fcf5312';
+    var t='3e08e9c73df5f17ef54662e409ba1b9b';
     if(navigator.clipboard) navigator.clipboard.writeText(t);
     else {var i=document.createElement('textarea');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();}
     this.textContent='MD5 已复制 ✓';

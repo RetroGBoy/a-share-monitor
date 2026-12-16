@@ -17,25 +17,36 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** 可折叠卡片：标题栏点击展开/收起，默认展开由 initiallyOpen 控制。 */
+/**
+ * 可折叠卡片：标题栏点击展开/收起。
+ * - 非受控：仅用 initiallyOpen 作为初始值，内部自行维护开合。
+ * - 受控：传入 controlledOpen 后，开合完全由外部状态决定；点击标题回调 onToggle 由外部更新状态。
+ *   这样月份轴等外部入口点击后，对应卡片能立即响应展开。
+ */
 @Composable
 fun CollapsibleCard(
     title: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
     accent: Color = FinColors.Gold,
     initiallyOpen: Boolean = false,
+    controlledOpen: Boolean? = null,
+    onToggle: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    var open by remember { mutableStateOf(initiallyOpen) }
+    var internalOpen by remember { mutableStateOf(initiallyOpen) }
+    val open = controlledOpen ?: internalOpen
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(FinColors.Surface)
-            .border(1.dp, FinColors.Line, RoundedCornerShape(12.dp))
+            .border(1.dp, if (open) accent.copy(alpha = 0.5f) else FinColors.Line, RoundedCornerShape(12.dp))
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable { open = !open }.padding(14.dp),
+            Modifier.fillMaxWidth().clickable {
+                if (controlledOpen != null) onToggle?.invoke()
+                else internalOpen = !internalOpen
+            }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {

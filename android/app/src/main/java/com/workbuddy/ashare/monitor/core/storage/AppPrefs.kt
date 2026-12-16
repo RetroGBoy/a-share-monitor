@@ -44,5 +44,29 @@ class AppPrefs(context: Context) {
         const val KEY_SERVER_URL = "ota_server_url"
         const val KEY_PUSH_ENABLED = "ota_push_enabled"
         const val KEY_LAST_SEQUENCE = "ota_last_sequence"
+        const val KEY_AUTO_REFRESH_MS = "auto_refresh_ms"
+        const val AUTO_REFRESH_DEFAULT_MS = 3000L
+        /** 交易所行情快照约 2–3 秒更新一次；低于 1 秒拿不到新数据且易被限流，故设软下限。 */
+        const val AUTO_REFRESH_MIN_MS = 1000L
+
+        /** 自动刷新间隔软下限纯函数（便于 JVM 单测）：任何小于 1000ms 的值提升到 1000ms。 */
+        fun clampRefresh(ms: Long): Long = ms.coerceAtLeast(AUTO_REFRESH_MIN_MS)
+    }
+
+    /**
+     * 自动刷新间隔（毫秒）。读取时同样施加软下限，防止历史脏值过小。
+     * 返回 clamp 之后的值，UI 可据此提示用户实际生效间隔。
+     */
+    fun autoRefreshMs(): Long {
+        val raw = getString(KEY_AUTO_REFRESH_MS, AUTO_REFRESH_DEFAULT_MS.toString())
+            .toLongOrNull() ?: AUTO_REFRESH_DEFAULT_MS
+        return clampRefresh(raw)
+    }
+
+    /** 保存自动刷新间隔，施加软下限并返回实际生效值。 */
+    fun saveAutoRefreshMs(ms: Long): Long {
+        val clamped = clampRefresh(ms)
+        putString(KEY_AUTO_REFRESH_MS, clamped.toString())
+        return clamped
     }
 }

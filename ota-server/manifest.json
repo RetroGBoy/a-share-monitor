@@ -1,25 +1,25 @@
 {
-  "apkVersion": "3.2-native-push",
-  "apkCode": 5,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.2-native-push/A-share-monitor-v3.2.apk",
-  "apkMd5": "bf04cb5754f1ab7c2824a3522fcf5312",
-  "apkSize": 13290633,
+  "apkVersion": "3.3-native-autorefresh",
+  "apkCode": 6,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.3-native-autorefresh/A-share-monitor-v3.3.apk",
+  "apkMd5": "3e08e9c73df5f17ef54662e409ba1b9b",
+  "apkSize": 13307017,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-16 12:05:00",
+  "publishedAt": "2026-12-17 05:40:00",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "推送级实时 OTA：WebSocket 长连接 + 启动自动检查 + 每6小时定时兜底",
-    "系统中心新增实时推送开关与可编辑服务器地址",
-    "纯原生 Kotlin + Compose 架构，13 大模块",
-    "终端设备识别与实时网络状态"
+    "首页打开即自动联网刷新 + 前台定时轮询 + 切后台暂停省电",
+    "自动刷新间隔可配置（系统中心），最小1000ms防止限流",
+    "财经日历：修复月份点击无法展开详情，未覆盖月份显示诚实说明",
+    "明确标注日历为静态规律归纳+历法推算，仅行情为实时一手"
   ]
 }

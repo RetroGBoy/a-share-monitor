@@ -3,19 +3,30 @@ package com.workbuddy.ashare.monitor.feature.alert
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.workbuddy.ashare.monitor.core.designsystem.*
+import kotlinx.coroutines.awaitCancellation
 
 @Composable
 fun AlertScreen(vm: AlertViewModel) {
     val state by vm.ui.collectAsState()
     val snapshot = state.snapshot
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // 前台可见即自动刷新；进入后台暂停轮询省电。打开 App 第一时间就会拉一次。
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            vm.startAutoRefresh()
+            try { awaitCancellation() } finally { vm.stopAutoRefresh() }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -26,8 +37,28 @@ fun AlertScreen(vm: AlertViewModel) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle("每日盘前 · 预警看板")
-                PrimaryButton(if (state.loading) "刷新中…" else "联网刷新",
+                PrimaryButton(if (state.loading) "刷新中…" else "立即刷新",
                     onClick = { vm.refresh() }, enabled = !state.loading)
+            }
+        }
+
+        // 自动刷新状态条
+        item {
+            SectionCard(accent = FinColors.Down) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Tag(if (state.autoRunning) "自动刷新中" else "自动刷新已暂停",
+                        if (state.autoRunning) FinColors.Down else FinColors.Faint)
+                    Text("每 ${state.autoRefreshMs} ms", color = FinColors.Text, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("打开即联网刷新，前台定时轮询，切到后台自动暂停以省电。间隔可在「系统中心」调整。",
+                    color = FinColors.Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                if (state.lastAutoAt.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text("最近自动刷新：${state.lastAutoAt}", color = FinColors.Faint, fontSize = 10.sp)
+                }
+                Text("提示：交易所指数快照约 2–3 秒更新一次，低于 1000ms 拿不到新数据且易被限流，故最小间隔为 1000ms。",
+                    color = FinColors.Gold, fontSize = 10.sp, lineHeight = 15.sp)
             }
         }
 
@@ -51,8 +82,7 @@ fun AlertScreen(vm: AlertViewModel) {
                 SectionTitle("行情速览 · 交易所一手")
                 Spacer(Modifier.height(10.dp))
                 if (snapshot == null || snapshot.indices.isEmpty()) {
-                    Text("尚未获取行情，点击右上角「联网刷新」从交易所一手源抓取。",
-                        color = FinColors.Muted, fontSize = 13.sp)
+                    Text("正在自动从交易所一手源抓取，请稍候…", color = FinColors.Muted, fontSize = 13.sp)
                 } else {
                     Text("数据时间：${snapshot.asOf}", color = FinColors.Faint, fontSize = 11.sp)
                     Spacer(Modifier.height(6.dp))

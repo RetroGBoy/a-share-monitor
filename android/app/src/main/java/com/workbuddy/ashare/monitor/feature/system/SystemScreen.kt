@@ -1,5 +1,6 @@
 package com.workbuddy.ashare.monitor.feature.system
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
@@ -111,6 +112,39 @@ fun SystemScreen(vm: SystemViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text("服务器地址：模拟器 http://10.0.2.2:8899，真机填电脑局域网 IP 或公网域名。",
                     color = FinColors.Faint, fontSize = 10.sp)
+            }
+        }
+
+        // 首页自动刷新间隔
+        item {
+            SectionCard(accent = FinColors.Gold) {
+                SectionTitle("首页自动刷新", FinColors.Gold)
+                Spacer(Modifier.height(8.dp))
+                Text("自动刷新间隔（毫秒）", color = FinColors.Faint, fontSize = 11.sp)
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = state.refreshMs,
+                        onValueChange = { vm.onRefreshInput(it) },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    GhostButton("保存", onClick = { vm.saveRefreshMs() })
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("提供快捷档位：", color = FinColors.Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1000L, 3000L, 5000L, 10000L, 30000L).forEach { ms ->
+                        Tag("${ms / 1000}s", if (state.refreshMs == ms.toString()) FinColors.Gold else FinColors.Faint,
+                            modifier = Modifier.clickable { vm.onRefreshInput(ms.toString()); vm.saveRefreshMs() })
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("打开 App 即自动联网刷新，前台按此间隔轮询，切后台暂停。交易所指数快照约 2–3 秒更新一次；填 5ms 等极短值无新数据且会触发限流，系统自动提升到最小 1000ms。",
+                    color = FinColors.Gold, fontSize = 10.sp, lineHeight = 15.sp)
             }
         }
     }

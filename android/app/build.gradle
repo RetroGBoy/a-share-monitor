@@ -9,8 +9,8 @@ android {
         applicationId "com.workbuddy.ashare.monitor"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "3.3-native-autorefresh"
+        versionCode 7
+        versionName "3.4-portfolio-ocr"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -67,6 +67,10 @@ dependencies {
     implementation "com.google.code.gson:gson:$gsonVersion"
     // 定时轮询兜底（长连接断开或被系统杀掉时仍能检查更新）
     implementation "androidx.work:work-runtime-ktx:$workVersion"
+    // 持仓截图 OCR：ML Kit v2 中文识别，模型随 APK 打包，离线可用（不依赖 GMS）
+    implementation "com.google.mlkit:text-recognition:16.0.1"
+    implementation "com.google.mlkit:text-recognition-chinese:16.0.1"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:$coroutinesVersion"
     debugImplementation "androidx.compose.ui:ui-tooling"
 }
 

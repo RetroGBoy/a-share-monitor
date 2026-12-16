@@ -1,25 +1,26 @@
 {
-  "apkVersion": "3.3-native-autorefresh",
-  "apkCode": 6,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.3-native-autorefresh/A-share-monitor-v3.3.apk",
-  "apkMd5": "3e08e9c73df5f17ef54662e409ba1b9b",
-  "apkSize": 13307017,
+  "apkVersion": "3.4-portfolio-ocr",
+  "apkCode": 7,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.4-portfolio-ocr/A-share-monitor-v3.4-portfolio-ocr.apk",
+  "apkMd5": "39ffb7d8a76ef0797e17b71f92b13aaa",
+  "apkSize": 57253907,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 05:40:00",
+  "publishedAt": "2026-12-17 05:57:46",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "首页打开即自动联网刷新 + 前台定时轮询 + 切后台暂停省电",
-    "自动刷新间隔可配置（系统中心），最小1000ms防止限流",
-    "财经日历：修复月份点击无法展开详情，未覆盖月份显示诚实说明",
-    "明确标注日历为静态规律归纳+历法推算，仅行情为实时一手"
+    "首页新增持仓体检：券商截图OCR识别导入持仓（离线中文模型，截图不上传）",
+    "一手行情：沪市上交所行情云/深市深交所官网，拿不到标注缺失不填二手数据",
+    "重大变动：巨潮法定披露平台近90天公告",
+    "政策/事件影响+操作策略、产业链卡脖子/利润池/资源占位筛选（结构化推演标注核查）",
+    "46项测试全通过"
   ]
 }

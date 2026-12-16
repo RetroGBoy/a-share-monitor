@@ -1,0 +1,25 @@
+{
+  "apkVersion": "3.2-native-push",
+  "apkCode": 5,
+  "apkUrl": "https://github.com/OWNER/REPO/releases/download/v3.2-native-push/A股全景监测_原生版.apk",
+  "apkMd5": "bf04cb5754f1ab7c2824a3522fcf5312",
+  "apkSize": 13290633,
+  "webVersion": "",
+  "webUrl": "",
+  "webMd5": "",
+  "webSize": 0,
+  "minApkCode": 1,
+  "forceWeb": false,
+  "publishedAt": "2026-12-16 12:05:00",
+  "push": {
+    "enabled": true,
+    "wsPath": "/ws",
+    "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
+  },
+  "changelog": [
+    "推送级实时 OTA：WebSocket 长连接 + 启动自动检查 + 每6小时定时兜底",
+    "系统中心新增实时推送开关与可编辑服务器地址",
+    "纯原生 Kotlin + Compose 架构，13 大模块",
+    "终端设备识别与实时网络状态"
+  ]
+}

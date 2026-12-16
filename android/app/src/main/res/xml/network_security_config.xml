@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  网络安全配置：
+  为支持局域网 OTA 升级服务器的明文 HTTP 演示（如 http://10.0.2.2:8899），
+  在 debug 构建中允许明文流量。
+  生产环境请改为 HTTPS 并将 cleartextTrafficPermitted 设为 false，
+  同时启用证书锁定（<pin-set>）以保证升级包来源可信。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

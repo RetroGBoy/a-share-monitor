@@ -1,0 +1,33 @@
+# ===== Android 构建缓存与产物 =====
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.iml
+.idea/
+.gradle/
+
+# ===== 签名密钥（严禁入库）=====
+*.jks
+*.keystore
+keystore.properties
+android/app/*.jks
+android/app/*.keystore
+
+# ===== 已签名 APK 二进制：通过 GitHub Releases 分发，不入库 =====
+# releases/ 目录仅作本地暂存，推送时忽略；发布请用 GitHub Releases
+releases/
+*.apk
+
+# ===== Python 缓存 =====
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== 系统/编辑器 =====
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/

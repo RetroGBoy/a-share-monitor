@@ -1,0 +1,117 @@
+package com.workbuddy.ashare.monitor.feature.system
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.workbuddy.ashare.monitor.core.designsystem.*
+
+@Composable
+fun SystemScreen(vm: SystemViewModel) {
+    val state by vm.ui.collectAsState()
+
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.load() }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle("系统中心 · 设备 / 网络 / OTA")
+                Tag("原生", FinColors.Down)
+            }
+        }
+
+        state.message?.let { item { Tag(it, FinColors.Blue) } }
+
+        // 设备识别
+        item {
+            SectionCard(accent = FinColors.Blue) {
+                SectionTitle("终端设备识别", FinColors.Blue)
+                Spacer(Modifier.height(8.dp))
+                val d = state.device
+                if (d == null) Text("读取中…", color = FinColors.Muted, fontSize = 13.sp)
+                else {
+                    InfoRow("安装标识", d.installId.take(18) + "…")
+                    InfoRow("设备指纹", d.deviceId)
+                    InfoRow("机型", "${d.brand} ${d.model}")
+                    InfoRow("系统", "Android ${d.osVersion} (SDK ${d.sdk})")
+                    InfoRow("应用版本", "${d.appVersion} (${d.appCode})")
+                    InfoRow("模拟器", if (d.emulator) "是" else "否")
+                }
+            }
+        }
+
+        // 网络状态
+        item {
+            SectionCard(accent = FinColors.Gold) {
+                SectionTitle("网络状态", FinColors.Gold)
+                Spacer(Modifier.height(8.dp))
+                val n = state.network
+                if (n == null) Text("读取中…", color = FinColors.Muted, fontSize = 13.sp)
+                else {
+                    InfoRow("连接状态", if (n.connected) (if (n.validated) "已连接（可上网）" else "已连接") else "未连接",
+                        if (n.connected) FinColors.Down else FinColors.Up)
+                    InfoRow("网络类型", when (n.type) { "wifi" -> "Wi-Fi"; "cellular" -> "蜂窝移动"; "ethernet" -> "以太网"; "vpn" -> "VPN"; else -> "未连接" })
+                    InfoRow("运营商", n.operator.ifEmpty { "—" })
+                    InfoRow("下行带宽", if (n.bandwidthKbps > 0) "${n.bandwidthKbps} Kbps" else "—")
+                }
+            }
+        }
+
+        // OTA
+        item {
+            SectionCard(accent = FinColors.Up) {
+                SectionTitle("OTA 在线升级", FinColors.Up)
+                Spacer(Modifier.height(8.dp))
+                Text("升级服务器", color = FinColors.Faint, fontSize = 11.sp)
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = state.serverUrl,
+                        onValueChange = { vm.onServerInput(it) },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    GhostButton("保存", onClick = { vm.saveServer(state.serverUrl) })
+                    Spacer(Modifier.width(6.dp))
+                    GhostButton("检查", onClick = { vm.checkUpdate() })
+                }
+                Spacer(Modifier.height(10.dp))
+                state.update?.let { u ->
+                    InfoRow("当前版本码", u.currentApkCode.toString())
+                    InfoRow("服务器版本码", u.serverApkCode.toString())
+                    Tag(if (u.hasApkUpdate) "发现新版本，可升级" else "当前已是最新版本",
+                        if (u.hasApkUpdate) FinColors.Up else FinColors.Down)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("实时推送（WebSocket 长连接）", color = FinColors.Text,
+                        fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(
+                        checked = state.pushEnabled,
+                        onCheckedChange = { vm.togglePush() }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("开启后服务端发布新版本即时推送；关闭则仅依赖启动检查与每 6 小时定时兜底。",
+                    color = FinColors.Faint, fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("服务器地址：模拟器 http://10.0.2.2:8899，真机填电脑局域网 IP 或公网域名。",
+                    color = FinColors.Faint, fontSize = 10.sp)
+            }
+        }
+    }
+}

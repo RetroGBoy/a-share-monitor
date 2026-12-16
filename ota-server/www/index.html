@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A股全景监测 · 热更新版</title>
+<style>
+  :root{--bg:#0d1420;--surface:#151f2e;--line:#28394e;--text:#e9f0f7;--muted:#93a7bd;--up:#f0453a;--down:#1db673;--gold:#f4b942;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);padding:22px;line-height:1.7;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:520px;margin:30px auto;text-align:center;}
+  .badge{display:inline-block;background:var(--down);color:#fff;font-size:12px;font-weight:800;padding:4px 12px;border-radius:20px;margin-bottom:16px;}
+  h1{font-size:22px;margin-bottom:10px;}
+  .ver{font-size:44px;font-weight:900;color:var(--gold);margin:14px 0;}
+  p{color:var(--muted);font-size:13px;}
+  .ok{color:var(--down);font-weight:800;}
+  .foot{margin-top:20px;font-size:11px;color:#647a92;border-top:1px dashed var(--line);padding-top:14px;}
+  button{background:var(--up);color:#fff;border:0;border-radius:10px;padding:10px 20px;font-size:13px;font-weight:800;margin-top:16px;cursor:pointer;}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">OTA 热更新已生效</div>
+    <h1>A股全景监测</h1>
+    <div class="ver">v1.1.0</div>
+    <p>这是通过 <span class="ok">OTA 在线热更新</span> 拉取的新版页面。</p>
+    <p>说明 Web 热更新链路（检查 → 下载 → 校验 → 切换基路径 → 重启生效）已完整跑通，无需重新安装 APK。</p>
+    <button onclick="location.reload()">刷新本页</button>
+    <div class="foot">
+      当前页面由 App 私有目录 ota/web/index.html 提供 · 可在「系统中心 → 回滚内置版」恢复原版<br/>
+      热更新版本由 ota-server/manifest.json 中的 webVersion 控制
+    </div>
+  </div>
+</body>
+</html>

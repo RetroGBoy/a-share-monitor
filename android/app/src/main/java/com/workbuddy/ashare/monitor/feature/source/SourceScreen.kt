@@ -1,0 +1,64 @@
+package com.workbuddy.ashare.monitor.feature.source
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.gson.JsonObject
+import com.workbuddy.ashare.monitor.core.data.*
+import com.workbuddy.ashare.monitor.core.designsystem.*
+import com.workbuddy.ashare.monitor.feature.map.parseColor
+
+/** 数据源：交易所/监管/上市公司一手源清单，宁缺毋滥原则。 */
+@Composable
+fun SourceScreen() {
+    val groups = remember { StaticRepo.arr("sourceGroups") }
+    val rows = remember { groups.flatMap { it.asJsonObject.arrOf("rows") } }
+    val ok = remember { rows.count { it.asJsonObject.str("stat") == "ok" } }
+    val warn = remember { rows.count { it.asJsonObject.str("stat") == "warn" } }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            SectionCard(accent = FinColors.Gold) {
+                SectionTitle("一手数据源清单", FinColors.Gold)
+                Spacer(Modifier.height(8.dp))
+                Text("坚持交易所/监管机构/上市公司法定披露原数据，不用媒体二次加工数据。共 ${rows.size} 个源：可直连 ${ok}、受限 ${warn}。",
+                    color = FinColors.Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+        }
+        items(groups.toList()) { el -> SourceGroup(el.asJsonObject) }
+    }
+}
+
+@Composable
+private fun SourceGroup(g: JsonObject) {
+    val accent = parseColor(g.str("color"), FinColors.Muted)
+    val rows = g.arrOf("rows")
+    SectionCard(accent = accent) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(g.str("name"), color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Tag(g.str("badge"), accent)
+        }
+        Spacer(Modifier.height(8.dp))
+        rows.forEach { it ->
+            val r = it.asJsonObject
+            Column(Modifier.padding(vertical = 7.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(r.str("plat"), color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    LevelBadge(when (r.str("stat")) { "ok" -> "可直连"; "warn" -> "受限"; else -> "不接入" },
+                        when (r.str("stat")) { "ok" -> FinColors.Down; "warn" -> FinColors.Gold; else -> FinColors.Faint })
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(r.str("d"), color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                Spacer(Modifier.height(3.dp))
+                Text(r.str("url"), color = FinColors.Blue, fontSize = 10.sp)
+            }
+        }
+    }
+}

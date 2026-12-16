@@ -1,0 +1,46 @@
+package com.workbuddy.ashare.monitor.di
+
+import android.content.Context
+import com.workbuddy.ashare.monitor.core.data.StaticRepo
+import com.workbuddy.ashare.monitor.core.storage.AppPrefs
+import com.workbuddy.ashare.monitor.data.repository.MarketRepository
+import com.workbuddy.ashare.monitor.domain.usecase.GetStrategyUseCase
+import com.workbuddy.ashare.monitor.ota.OtaManager
+import com.workbuddy.ashare.monitor.ota.OtaPushManager
+
+/** 轻量依赖容器（架构骨架阶段）：集中构造，避免散落 new。 */
+object ServiceLocator {
+    @Volatile private var appContext: Context? = null
+    private var prefs: AppPrefs? = null
+    private var marketRepo: MarketRepository? = null
+    private var strategyUseCase: GetStrategyUseCase? = null
+    private var otaManager: OtaManager? = null
+    private var otaPushManager: OtaPushManager? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+        StaticRepo.init(appContext!!)
+    }
+
+    private fun ctx(): Context = appContext ?: throw IllegalStateException("ServiceLocator 未初始化")
+
+    fun prefs(): AppPrefs = prefs ?: synchronized(this) {
+        AppPrefs(ctx()).also { prefs = it }
+    }
+
+    fun marketRepository(): MarketRepository = marketRepo ?: synchronized(this) {
+        MarketRepository(prefs()).also { marketRepo = it }
+    }
+
+    fun strategyUseCase(): GetStrategyUseCase = strategyUseCase ?: synchronized(this) {
+        GetStrategyUseCase(prefs()).also { strategyUseCase = it }
+    }
+
+    fun otaManager(): OtaManager = otaManager ?: synchronized(this) {
+        OtaManager(ctx(), prefs()).also { otaManager = it }
+    }
+
+    fun otaPushManager(): OtaPushManager = otaPushManager ?: synchronized(this) {
+        OtaPushManager(ctx(), prefs()).also { otaPushManager = it }
+    }
+}

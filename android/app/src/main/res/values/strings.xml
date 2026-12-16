@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">A股全景监测</string>
+    <string name="title_activity_main">A股全景监测</string>
+    <string name="package_name">com.workbuddy.ashare.monitor</string>
+    <string name="custom_url_scheme">com.workbuddy.ashare.monitor</string>
+</resources>

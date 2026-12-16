@@ -174,7 +174,12 @@ fun CalendarScreen(vm: CalendarViewModel) {
                 LabelValue("资金动作", w.str("funds"))
                 LabelValue("市场表现", w.str("market"))
                 Spacer(Modifier.height(8.dp))
-                Tag(if (w.str("src") == "归纳") "归纳内容" else "原文整理", FinColors.Faint)
+                Tag(when (w.str("src")) {
+                    "原文" -> "口播原文整理"
+                    "归纳" -> "逻辑归纳"
+                    "权威规则归纳" -> "权威规则归纳"
+                    else -> w.str("src").ifEmpty { "归纳" }
+                }, FinColors.Faint)
                 Spacer(Modifier.height(8.dp))
             }
         }

@@ -161,20 +161,20 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
             }
         }
 
-        // ④ 政策影响 + 操作策略
+        // ④ 政策/事件影响 + 持仓策略（关联到具体持仓股）
         item {
             SectionCard(accent = FinColors.Purple) {
-                SectionTitle("政策 / 事件影响与策略", FinColors.Purple)
+                SectionTitle("持仓策略 · 事件关联", FinColors.Purple)
                 Spacer(Modifier.height(9.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     POLICY_RULES.forEach { r -> Chip(r.name, st.policyInput == r.name) { vm.setPolicyInput(r.name) } }
                 }
                 Spacer(Modifier.height(9.dp))
                 OutlinedTextField(value = st.policyInput, onValueChange = vm::setPolicyInput,
-                    label = { Text("事件关键词", fontSize = 11.sp) }, singleLine = true,
+                    label = { Text("事件 / 政策关键词", fontSize = 11.sp) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), colors = tfColors)
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton("生成影响分析", { vm.runImpact() }, modifier = Modifier.fillMaxWidth())
+                PrimaryButton("关联持仓并生成策略", { vm.runImpact() }, modifier = Modifier.fillMaxWidth())
                 st.analyses.forEach { a -> Spacer(Modifier.height(12.dp)); ImpactCard(a) }
             }
         }
@@ -342,11 +342,20 @@ private fun CandidateEditor(h: Holding, idx: Int, vm: PortfolioViewModel, tf: Te
 
 @Composable
 private fun HoldingRow(h: Holding, q: HoldingQuote?, vm: PortfolioViewModel) {
+    // 名称优先取行情一手返回值，其次本地录入，最后回退代码
+    val displayName = q?.name?.takeIf { it.isNotBlank() }
+        ?: h.name.takeIf { it.isNotBlank() }
+        ?: h.code
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("${h.name.ifEmpty { h.code }} ${h.code}", color = FinColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("$displayName ${h.code}", color = FinColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             val sub = when {
-                q?.status == "ok" -> "现价 ${String.format(java.util.Locale.CHINA, "%.3f", q.price)} · ${String.format(java.util.Locale.CHINA, "%+.2f%%", q.changePct)}"
+                q?.status == "ok" -> {
+                    val price = String.format(java.util.Locale.CHINA, "%.3f", q.price)
+                    val chg = if (q.changePct != 0.0) String.format(java.util.Locale.CHINA, "%+.2f%%", q.changePct) else "收盘"
+                    val asOf = q.asOf.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+                    "现价 $price · $chg$asOf"
+                }
                 q?.status == "missing" -> q.note
                 else -> "行情加载中"
             }
@@ -371,7 +380,11 @@ private fun ImpactCard(a: ImpactAnalysis) {
             val c = if (a.direction.contains("正面")) FinColors.Up else if (a.direction.contains("负面")) FinColors.Down else FinColors.Gold
             Tag(a.direction, c)
         }
-        Spacer(Modifier.height(7.dp))
+        if (a.linkBasis.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text("关联 ${a.linkBasis}", color = FinColors.Gold, fontSize = 10.5.sp, lineHeight = 15.sp)
+        }
+        Spacer(Modifier.height(6.dp))
         Text("传导 ${a.paths.joinToString("→")}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
         Spacer(Modifier.height(6.dp))
         Text("策略 ${a.strategy}", color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)

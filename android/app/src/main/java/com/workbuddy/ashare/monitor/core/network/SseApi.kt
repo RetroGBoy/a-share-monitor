@@ -86,13 +86,35 @@ object SseApi {
             if (last <= 0) return@withContext null
             val chg = (s[3] as? Number)?.toDouble() ?: 0.0
             val prev = (s[4] as? Number)?.toDouble() ?: 0.0
+            val date = resp.date ?: ""
+            val time = resp.time ?: ""
             StockSnap(code, name, last, chg, prev,
-                "${resp.date ?: ""} ${resp.time ?: ""}".trim())
+                "$date $time".trim(), date, time)
         } catch (e: Exception) { null }
     }
 
+    /**
+     * 最近交易日收盘兜底：从日K取最后一根收盘价与涨跌幅。
+     * 非交易时段 snap 若返回 name 为空/价格异常时用它补全「隔日最新收盘」。
+     * 字段顺序：date,open,high,low,close,volume,amount。
+     */
+    suspend fun lastDayClose(code: String): DayClose? = withContext(Dispatchers.IO) {
+        try {
+            val k = dayK(code, begin = -6, end = -1) ?: return@withContext null
+            val row = k.lastOrNull() ?: return@withContext null
+            if (row.size < 5) return@withContext null
+            val date = row[0].toString()
+            val close = (row[4] as? Number)?.toDouble() ?: return@withContext null
+            if (close <= 0) return@withContext null
+            DayClose(code, close, date)
+        } catch (e: Exception) { null }
+    }
+
+    data class DayClose(val code: String, val close: Double, val date: String)
+
     data class StockSnap(
         val code: String, val name: String, val last: Double,
-        val chgRate: Double, val prevClose: Double, val timestamp: String
+        val chgRate: Double, val prevClose: Double, val timestamp: String,
+        val date: String = "", val time: String = ""
     )
 }

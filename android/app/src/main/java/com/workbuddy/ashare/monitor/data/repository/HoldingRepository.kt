@@ -30,6 +30,7 @@ class HoldingRepository(private val prefs: AppPrefs) {
     companion object {
         const val KEY_HOLDINGS = "portfolio_holdings"
         private const val SZSE_TIME = "https://www.szse.cn/api/market/ssjjhq/getTimeData"
+        private const val SZSE_HISTORY = "https://www.szse.cn/api/market/ssjjhq/getHistoryData"
         private const val CNINFO_QUERY = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
     }
 
@@ -66,19 +67,26 @@ class HoldingRepository(private val prefs: AppPrefs) {
     }
 
     // ---------- 一手行情 ----------
-    /** 沪市：上交所行情云原始快照。 */
+    /** 沪市：上交所行情云原始快照；非交易时段 name/价格异常时用日K最近收盘补全。 */
     private suspend fun shQuote(code: String): HoldingQuote = withContext(Dispatchers.IO) {
         val snap = SseApi.stockSnapshot(code)
-        if (snap == null) {
-            HoldingQuote(code, "", status = "missing", market = "SH",
-                note = "上交所行情云未返回该代码一手数据（非交易时段/代码不存在/网络不可达）")
-        } else {
-            HoldingQuote(code, snap.name, snap.last, snap.chgRate, snap.prevClose,
-                "SH", "ok", "", "上交所行情云 · 原始快照", snap.timestamp)
+        if (snap != null && snap.name.isNotBlank() && snap.last > 0) {
+            val asOf = com.workbuddy.ashare.monitor.core.util.TradingTime.asOf(snap.date, snap.time)
+            return@withContext HoldingQuote(code, snap.name, snap.last, snap.chgRate, snap.prevClose,
+                "SH", "ok", "", "上交所行情云 · 原始快照", asOf)
         }
+        // 非交易时段/异常：日K最近交易日收盘兜底（仍是一手，明确标注收盘价与日期）
+        val dayClose = SseApi.lastDayClose(code)
+        if (dayClose != null) {
+            val asOf = com.workbuddy.ashare.monitor.core.util.TradingTime.asOfClose(dayClose.date)
+            return@withContext HoldingQuote(code, snap?.name.orEmpty(), dayClose.close, 0.0, 0.0,
+                "SH", "ok", "", "上交所行情云 · 最近交易日收盘", asOf)
+        }
+        HoldingQuote(code, snap?.name.orEmpty(), status = "missing", market = "SH",
+            note = "上交所行情云未返回一手数据（代码不存在/网络不可达），不填二手行情")
     }
 
-    /** 深市：深交所官网一手分时接口。 */
+    /** 深市：深交所官网一手分时接口；非交易时段用官方历史日K取最近收盘兜底。 */
     private suspend fun szQuote(code: String): HoldingQuote = withContext(Dispatchers.IO) {
         try {
             val url = "$SZSE_TIME?random=${System.currentTimeMillis()}&marketId=1&code=$code"
@@ -92,23 +100,43 @@ class HoldingRepository(private val prefs: AppPrefs) {
             }
             val root = gson.fromJson(body, JsonObject::class.java)
             val d = root?.getAsJsonObject("data")
-                ?: return@withContext HoldingQuote(code, status = "missing", market = "SZ",
-                    note = "深交所接口未返回 data 一手数据，不展示二手行情")
-            val name = d.str("name")
-            val last = d.num("last")
-            if (name.isEmpty() || last <= 0.0) {
-                HoldingQuote(code, name, status = "missing", market = "SZ",
-                    note = "深交所实时字段为空（非交易时段或代码不存在），不展示二手行情")
-            } else {
+            if (d != null && d.num("last") > 0) {
+                val name = d.str("name")
                 val prev = d.num("prevclose")
                 val chg = d.num("changepercent")
-                HoldingQuote(code, name, last, chg, prev, "SZ", "ok", "",
+                return@withContext HoldingQuote(code, name, d.num("last"), chg, prev, "SZ", "ok", "",
                     "深交所官网 · 一手分时", Format.nowStamp())
             }
-        } catch (e: Exception) {
-            HoldingQuote(code, status = "missing", market = "SZ",
-                note = "深交所一手接口暂不可达（${e.message ?: "网络错误"}），不展示二手行情")
-        }
+        } catch (e: Exception) { /* 落到历史日K兜底 */ }
+
+        // 非交易时段/分时不可达：深交所官方历史日K取最近交易日收盘（仍是一手）
+        try {
+            val url = "$SZSE_HISTORY?random=${System.currentTimeMillis()}&marketId=1&code=$code&cycleType=10"
+            val req = Request.Builder().url(url)
+                .header("User-Agent", "Mozilla/5.0").header("Referer", "https://www.szse.cn/").build()
+            val body = client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
+                resp.body?.string().orEmpty()
+            }
+            val arr = gson.fromJson(body, JsonObject::class.java)?.getAsJsonArray("data")
+            if (arr != null && arr.size() > 0) {
+                val last = arr[arr.size() - 1].asJsonObject
+                val closeKey = listOf("close", "spj", "closingPrice").firstOrNull { last.has(it) }
+                val close = closeKey?.let { last.num(it) } ?: 0.0
+                if (close > 0) {
+                    val dateKey = listOf("date", "jyrq", "tradeDate").firstOrNull { last.has(it) }
+                    val date = dateKey?.let { last.get(it).takeIf { e -> !e.isJsonNull }?.asString } ?: ""
+                    val nameKey = listOf("name", "zqjc").firstOrNull { last.has(it) }
+                    val name = nameKey?.let { last.str(it) } ?: ""
+                    return@withContext HoldingQuote(code, name, close, 0.0, 0.0, "SZ", "ok", "",
+                        "深交所官网 · 最近交易日收盘",
+                        com.workbuddy.ashare.monitor.core.util.TradingTime.asOfClose(date))
+                }
+            }
+        } catch (e: Exception) { /* 落到缺失 */ }
+
+        HoldingQuote(code, status = "missing", market = "SZ",
+            note = "深交所一手接口未返回（非交易时段/限流/代码不存在），不填二手数据")
     }
 
     suspend fun quote(code: String): HoldingQuote = withContext(Dispatchers.IO) {

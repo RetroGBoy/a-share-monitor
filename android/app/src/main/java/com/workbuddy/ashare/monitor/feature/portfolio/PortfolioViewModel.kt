@@ -13,9 +13,7 @@ import com.workbuddy.ashare.monitor.core.ocr.OcrEngine
 import com.workbuddy.ashare.monitor.core.ocr.parseHoldingsFromText
 import com.workbuddy.ashare.monitor.data.repository.HoldingRepository
 import com.workbuddy.ashare.monitor.di.ServiceLocator
-import com.workbuddy.ashare.monitor.domain.analysis.analyzeImpact
-import com.workbuddy.ashare.monitor.domain.analysis.matchRules
-import com.workbuddy.ashare.monitor.domain.analysis.neutralImpact
+import com.workbuddy.ashare.monitor.domain.analysis.analyzeHoldingsLinked
 import com.workbuddy.ashare.monitor.domain.analysis.screenChains
 import com.workbuddy.ashare.monitor.domain.analysis.tagHoldings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,7 +125,13 @@ class PortfolioViewModel : ViewModel() {
         viewModelScope.launch {
             val list = repo.loadHoldings()
             val qs = repo.quotes(list).associateBy { it.code }
-            _ui.value = _ui.value.copy(quotes = qs, quotesLoading = false)
+            // 用行情一手返回的名称回填 OCR 未识别出的空名称并持久化，保证名称稳定显示
+            val filled = list.map { h ->
+                val n = qs[h.code]?.name.orEmpty()
+                if (h.name.isBlank() && n.isNotBlank()) h.copy(name = n) else h
+            }
+            if (filled != list) repo.saveHoldings(filled)
+            _ui.value = _ui.value.copy(holdings = filled, quotes = qs, quotesLoading = false)
         }
     }
 
@@ -154,17 +158,19 @@ class PortfolioViewModel : ViewModel() {
         }
         _ui.value = _ui.value.copy(analysisRunning = true, message = null)
         viewModelScope.launch {
-            val matched = if (raw.isEmpty()) emptyList() else matchRules(raw)
-            val results = holdings.map { h ->
-                if (matched.isNotEmpty()) {
-                    matched.first().let { analyzeImpact(h, it, raw) }
-                } else {
-                    neutralImpact(h, raw)
-                }
+            // 若尚未拉取公告，先按当前持仓拉取一手公告作为关联线索
+            val notices = _ui.value.notices.ifEmpty {
+                val m = mutableMapOf<String, List<CompanyNotice>>()
+                holdings.forEach { m[it.code] = repo.notices(it.code) }
+                m
             }
+            if (notices != _ui.value.notices) _ui.value = _ui.value.copy(notices = notices)
+            // 按「具体持仓股 × 具体事件」关联：事件关键词 + 该股公告 + 产业链标签
+            val results = analyzeHoldingsLinked(holdings, raw, notices, _ui.value.holdingTags)
+            val linked = results.count { it.linkBasis.isNotBlank() }
             _ui.value = _ui.value.copy(analyses = results, analysisRunning = false,
-                message = if (matched.isEmpty()) "规则库未命中该事件关键词，输出中性检查清单（需核对一手原文）"
-                          else "已按「${matched.first().name}」规则推演，结论为条件句，需一手信息核查")
+                message = if (results.isEmpty()) "请先导入持仓" else
+                    "已关联 $linked 只持仓与事件/公告，结论为条件句推演，需以一手原文核查")
         }
     }
 

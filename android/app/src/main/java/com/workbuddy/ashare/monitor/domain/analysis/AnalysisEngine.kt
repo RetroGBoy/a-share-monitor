@@ -1,6 +1,7 @@
 package com.workbuddy.ashare.monitor.domain.analysis
 
 import com.workbuddy.ashare.monitor.core.model.ChainLink
+import com.workbuddy.ashare.monitor.core.model.CompanyNotice
 import com.workbuddy.ashare.monitor.core.model.Holding
 import com.workbuddy.ashare.monitor.core.model.ImpactAnalysis
 import com.workbuddy.ashare.monitor.core.model.PolicyRule
@@ -82,6 +83,39 @@ val POLICY_RULES: List<PolicyRule> = listOf(
         longTerm = "需观察是否形成持续性消费习惯，否则补贴退坡后回落",
         expectationGap = "补贴是否超预期？销量兑现 vs 政策透支是核心分歧",
         strategy = "参与者：消费与题材资金。手法：选渠道与品牌强势龙头，跟踪月度销量数据；硬性规则：政策兑现后销量不及预期易杀估值，设基本面止损。"
+    ),
+    PolicyRule(
+        key = "shareholder_reduce", name = "股东减持", category = "公司行为",
+        keywords = listOf("减持", "股东减持", "清仓式减持", "大宗交易", "询价转让", "套现"),
+        transmission = listOf("股东减持公告", "供给增加/信号偏空", "短期抛压", "情绪压制"),
+        positive = listOf("减持落地后的利空出尽", "接盘方实力强的大宗折价机会"),
+        negative = listOf("高比例减持", "清仓式减持", "核心股东/董监高减持"),
+        shortTerm = "公告次日常见低开与放量抛压；若折价大宗被机构接盘则冲击有限",
+        longTerm = "看减持是否改变控制权与基本面；长期成长逻辑未变则影响偏短期",
+        expectationGap = "减持比例/方式/减持人身份是关键；预披露与实际执行节奏存在预期差",
+        strategy = "参与者：产业资本套现 vs 二级资金承接。心理：散户见减持易恐慌抛售。手法：核减持股数与占比，比例小且基本面强可等恐慌错杀；硬性规则：减持预披露后 15 个交易日内不得减持，跟踪执行进度，比例>5% 谨慎。"
+    ),
+    PolicyRule(
+        key = "rate_hike", name = "加息 / 流动性收紧", category = "货币政策",
+        keywords = listOf("加息", "收紧", "缩表", "提高准备金率", "利率上行", "资金面紧张"),
+        transmission = listOf("货币收紧", "无风险利率↑", "贴现率↑", "估值承压", "高估值成长先受冲击"),
+        positive = listOf("银行(息差改善)", "低估值高股息防御", "现金流稳健龙头"),
+        negative = listOf("高估值成长股", "高负债/地产链", "依赖融资扩张的企业"),
+        shortTerm = "估值端先反应，成长与高负债板块承压；防御与银行相对抗跌",
+        longTerm = "持续紧缩改变盈利预测与风险偏好；单次边际收紧多被短周期消化",
+        expectationGap = "是否超预期收紧？已充分预期的加息兑现后易'利空出尽'；看措辞与后续路径",
+        strategy = "参与者：机构降低久期敞口。手法：向低估值/高股息/现金流稳健切换，控制高估值成长仓位；硬性规则：T+1、题材股杀估值阶段波动放大，设 8%-10% 止损。"
+    ),
+    PolicyRule(
+        key = "industry_news", name = "行业重大新闻 / 景气变化", category = "行业变量",
+        keywords = listOf("行业", "订单", "价格", "涨价", "景气", "产能", "渗透率", "中标", "大单", "新品", "技术突破", "政策规划"),
+        transmission = listOf("行业事件", "供需/预期变化", "景气度重估", "产业链上下游分化"),
+        positive = listOf("直接受益环节龙头", "订单/涨价落地的公司", "上游资源/核心环节"),
+        negative = listOf("成本上升的下游", "被替代/落后产能", "纯概念无业绩标的"),
+        shortTerm = "事件驱动脉冲，看订单/价格能否落地验证；警惕纯题材炒作",
+        longTerm = "真正受益需看到营收、毛利率与市占率兑现；行业景气周期是核心",
+        expectationGap = "新闻已被多少预期消化？订单金额 vs 公司体量、是否一次性是关键预期差",
+        strategy = "参与者：产业资本与题材资金共振。手法：聚焦有真实订单/涨价的环节龙头，分批参与；硬性规则：利好兑现后放量滞涨需减仓，设移动止盈。"
     )
 )
 
@@ -134,6 +168,71 @@ fun analyzeImpact(holding: Holding, rule: PolicyRule, rawHint: String = ""): Imp
         expectationGap = rule.expectationGap,
         strategy = rule.strategy
     )
+}
+
+/**
+ * 把「具体持仓股 × 具体事件」关联起来：
+ *  - 事件来源 = 用户输入的事件关键词 + 该股已拉取的一手公告标题（如减持公告）+ 该股名称/产业链标签。
+ *  - 对每只持仓单独匹配规则，输出该股专属的影响分析，并写明关联依据 linkBasis。
+ *  - 公告里的减持/业绩等属一手原文；规则推演部分仍标注需核查。
+ *
+ * @param noticesByCode 每只持仓的法定公告（巨潮一手原文标题）
+ * @param tagsByCode 每只持仓的产业链标签（静态匹配）
+ */
+fun analyzeHoldingsLinked(
+    holdings: List<Holding>,
+    eventTopic: String,
+    noticesByCode: Map<String, List<CompanyNotice>>,
+    tagsByCode: Map<String, List<String>>
+): List<ImpactAnalysis> {
+    val out = mutableListOf<ImpactAnalysis>()
+    for (h in holdings) {
+        val notices = noticesByCode[h.code].orEmpty()
+        val tags = tagsByCode[h.code].orEmpty()
+        // 关联线索：用户事件 + 该股公告标题 + 该股名称 + 产业链标签
+        val clues = buildString {
+            append(eventTopic).append(' ')
+            notices.take(6).forEach { append(it.title).append(' ') }
+            append(h.name).append(' ')
+            tags.forEach { append(it).append(' ') }
+        }
+        val matched = matchRules(clues)
+        // 关联依据：明确说明为何把该事件关联到此股
+        val linkParts = mutableListOf<String>()
+        if (eventTopic.isNotBlank()) linkParts += "事件「$eventTopic」"
+        notices.firstOrNull { it.title.contains("减持") }?.let { linkParts += "一手公告：${it.title.take(18)}" }
+        if (tags.isNotEmpty()) linkParts += "产业链标签：${tags.take(2).joinToString("、")}"
+        if (h.name.isNotBlank()) linkParts += "个股：${h.name}"
+
+        if (matched.isNotEmpty()) {
+            // 最多取该股命中的前两条规则，避免卡片爆炸
+            matched.take(2).forEach { rule ->
+                val a = analyzeImpact(h, rule, clues)
+                out += a.copy(
+                    linkBasis = linkParts.joinToString(" · "),
+                    direction = refineDirection(rule, notices, clues)
+                )
+            }
+        } else {
+            val a = neutralImpact(h, eventTopic)
+            out += a.copy(linkBasis = linkParts.joinToString(" · ").ifEmpty { "未发现明确关联线索，按板块 beta 对待" })
+        }
+    }
+    return out
+}
+
+/** 结合一手公告标题细化方向：减持/风险类公告叠加负面提示。 */
+private fun refineDirection(rule: PolicyRule, notices: List<CompanyNotice>, clues: String): String {
+    val t = normalize(clues)
+    val hasReduce = notices.any { it.title.contains("减持") } || t.contains("减持")
+    val base = when {
+        rule.positive.any { t.contains(normalize(it.take(4))) } &&
+            rule.negative.any { t.contains(normalize(it.take(4))) } -> "分化"
+        rule.positive.any { t.contains(normalize(it.take(4))) } -> "偏正面（若落地且超预期）"
+        rule.negative.any { t.contains(normalize(it.take(4))) } -> "偏负面（若暴露度高）"
+        else -> "需核查"
+    }
+    return if (hasReduce) "$base｜叠加减持公告：短期供给与情绪偏空，看比例与接盘方" else base
 }
 
 /** 无政策命中时的中性骨架（仍标注需核查）。 */

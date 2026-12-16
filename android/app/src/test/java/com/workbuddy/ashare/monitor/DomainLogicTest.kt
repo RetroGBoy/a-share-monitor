@@ -41,7 +41,7 @@ class DomainLogicTest {
     }
 
     @Test fun `windows rules signals all present`() {
-        assertEquals(7, root.getAsJsonArray("windows").size())
+        assertEquals(13, root.getAsJsonArray("windows").size())   // 补全 5-10 月窗口
         assertEquals(8, root.getAsJsonArray("rules").size())
         assertEquals(5, root.getAsJsonArray("signalData").size())
         assertEquals(12, root.getAsJsonArray("sectors").size())

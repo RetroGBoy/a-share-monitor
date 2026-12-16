@@ -81,6 +81,7 @@ data class ImpactAnalysis(
     val longTerm: String,
     val expectationGap: String,
     val strategy: String,
+    val linkBasis: String = "",   // 关联依据：为何把该事件关联到此持仓（公告/产业链标签/行业）
     val basis: String = "规则框架推演 · 非实时新闻抓取 · 需以一手公告/政策原文核查"
 )
 

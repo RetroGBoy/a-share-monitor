@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b0f19">
+<title>A股全景监测 · 下载安装</title>
+<style>
+  :root{
+    --bg:#0b0f19; --card:#141b2b; --card2:#1a2336; --line:#26314a;
+    --gold:#e8c877; --gold2:#f6dd9a; --txt:#eef2fb; --sub:#9aa7c2;
+    --ok:#3ecf8e; --shadow:0 12px 40px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%,#1b2742 0%,transparent 60%),var(--bg);
+    color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh;line-height:1.6;padding:28px 18px 48px;
+  }
+  .wrap{max-width:460px;margin:0 auto}
+  .hero{text-align:center;margin-bottom:26px}
+  .icon{
+    width:104px;height:104px;margin:0 auto 18px;border-radius:24px;
+    background:linear-gradient(145deg,#202b40,#0e1421);
+    border:1px solid var(--line);box-shadow:var(--shadow);
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .icon img{width:100%;height:100%;object-fit:cover}
+  h1{font-size:22px;letter-spacing:.5px;font-weight:700}
+  .ver{
+    display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+    background:rgba(232,200,119,.1);border:1px solid rgba(232,200,119,.35);
+    color:var(--gold);font-size:12px;padding:4px 12px;border-radius:99px;font-weight:600;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .card{
+    background:linear-gradient(160deg,var(--card),var(--card2));
+    border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;
+    box-shadow:var(--shadow);
+  }
+  .card h2{font-size:13px;color:var(--gold);letter-spacing:1px;margin-bottom:14px;text-transform:uppercase}
+  .feat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .feat div{font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:7px}
+  .feat b{color:var(--ok);font-weight:700}
+  ul.chg{list-style:none}
+  ul.chg li{font-size:13px;color:var(--sub);padding:7px 0 7px 20px;position:relative;border-bottom:1px dashed rgba(255,255,255,.06)}
+  ul.chg li:last-child{border:none}
+  ul.chg li::before{content:"";position:absolute;left:2px;top:14px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+  .dl{
+    display:block;width:100%;text-align:center;text-decoration:none;
+    background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1408;
+    font-size:16px;font-weight:800;letter-spacing:.5px;padding:16px;border-radius:14px;
+    box-shadow:0 8px 24px rgba(232,200,119,.28);transition:transform .15s,box-shadow .15s;
+  }
+  .dl:active{transform:scale(.98)}
+  .dl small{display:block;font-size:11px;font-weight:600;opacity:.7;margin-top:2px}
+  .meta{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:12px}
+  .md5{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:#6f7d99;word-break:break-all;cursor:pointer;padding:8px;border:1px dashed var(--line);border-radius:8px;margin-top:10px}
+  .steps{counter-reset:s}
+  .steps li{list-style:none;counter-increment:s;font-size:13px;color:var(--sub);padding:8px 0 8px 34px;position:relative}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:22px;height:22px;border-radius:50%;background:rgba(232,200,119,.15);color:var(--gold);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .warn{font-size:11.5px;color:#d9a441;background:rgba(217,164,65,.08);border:1px solid rgba(217,164,65,.25);border-radius:10px;padding:10px 12px;margin-top:6px}
+  .qr{text-align:center}
+  .qr img{width:180px;height:180px;border-radius:12px;background:#fff;padding:8px}
+  .qr p{font-size:11px;color:var(--sub);margin-top:10px}
+  .foot{text-align:center;font-size:11px;color:#5b6782;margin-top:24px}
+  a.src{color:var(--gold);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="icon"><img src="app-icon.webp" alt="App 图标"></div>
+    <h1>A股全景监测</h1>
+    <span class="ver"><span class="dot"></span> v3.2 原生版 · code 5</span>
+  </div>
+
+  <div class="card">
+    <h2>核心能力</h2>
+    <div class="feat">
+      <div><b>◆</b> 13 大监测模块</div>
+      <div><b>◆</b> 纯原生 Kotlin/Compose</div>
+      <div><b>◆</b> 推送级实时 OTA</div>
+      <div><b>◆</b> 一手原数据原则</div>
+      <div><b>◆</b> 终端设备识别</div>
+      <div><b>◆</b> 实时网络状态</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>本次更新</h2>
+    <ul class="chg">
+      <li>推送级实时 OTA：WebSocket 长连接 + 启动检查 + 6 小时兜底</li>
+      <li>系统中心新增实时推送开关与可编辑服务器地址</li>
+      <li>纯原生 Kotlin + Compose 架构，13 大模块</li>
+      <li>终端设备识别与实时网络状态</li>
+    </ul>
+  </div>
+
+  <a class="dl" href="https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.2-native-push/A-share-monitor-v3.2.apk">
+    立即下载安装 APK
+    <small>12.7 MB · 点击后等待下载完成</small>
+  </a>
+  <div class="meta">
+    <span>发布于 2026-12-16</span>
+    <span>Android 8.0+</span>
+  </div>
+  <div class="md5" id="md5" title="点击复制 MD5">MD5: bf04cb5754f1ab7c2824a3522fcf5312（点击复制）</div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>安装步骤</h2>
+    <ol class="steps">
+      <li>点上方按钮下载 APK，等下载完成</li>
+      <li>点击安装包，若提示"禁止安装未知来源"</li>
+      <li>去设置里给浏览器开启"安装未知应用"权限</li>
+      <li>返回点击安装，完成后打开即可</li>
+    </ol>
+    <div class="warn">旧版可直接覆盖安装，签名一致，数据不会丢失。若安装失败提示签名冲突，请先卸载旧版。</div>
+  </div>
+
+  <div class="card qr">
+    <h2>电脑扫码 · 手机打开</h2>
+    <img src="qr.png" alt="下载页二维码">
+    <p>用手机相机/微信扫一扫，即可在手机上打开本页面下载</p>
+  </div>
+
+  <div class="foot">
+    源码与更新日志见 <a class="src" href="https://github.com/RetroGBoy/a-share-monitor">GitHub 仓库</a>
+  </div>
+</div>
+<script>
+  document.getElementById('md5').addEventListener('click',function(){
+    var t='bf04cb5754f1ab7c2824a3522fcf5312';
+    if(navigator.clipboard) navigator.clipboard.writeText(t);
+    else {var i=document.createElement('textarea');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();}
+    this.textContent='MD5 已复制 ✓';
+    var el=this;setTimeout(function(){el.innerHTML='MD5: '+t+'（点击复制）'},1600);
+  });
+</script>
+</body>
+</html>

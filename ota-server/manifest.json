@@ -1,26 +1,26 @@
 {
-  "apkVersion": "9",
-  "apkCode": 9,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v9/A-share-monitor-v9.apk",
-  "apkMd5": "bf008b0b19a8ad2b12b537b648a0c308",
-  "apkSize": 57290771,
+  "apkVersion": "10",
+  "apkCode": 10,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v10/A-share-monitor-v10.apk",
+  "apkMd5": "2070a4003a1d56bb85620b8056329239",
+  "apkSize": 57323539,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 07:12:51",
+  "publishedAt": "2026-12-17 07:34:31",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "修复持仓行情股票/基金名称不显示：优先用交易所一手返回名称并回填本地",
-    "非交易时段拉隔日行情：沪市日K最近收盘兜底、深市历史日K兜底，UI标注数据日期与收盘",
-    "政策/事件影响关联到具体持仓股：新增减持/加息/行业重大新闻规则，结合一手公告与产业链标签逐股推演",
-    "财经日历补全5-10月年度窗口：政策/机构考核/指数调样/中报/三季报等权威规则归纳，12个月全覆盖",
-    "版本号改为纯序号编排(v9)；64项测试全通过"
+    "OTA系统页新增「下载并安装更新」按钮，检查到新版本可一键下载(带进度/MD5校验)并拉起安装，授权后可直接安装",
+    "行情兜底：交易所一手(上交所行情云/深交所官网)未返回时，回落腾讯财经/新浪财经真实成交数据，覆盖沪深北A股与场内基金，逐条标注第三方来源不冒充一手",
+    "产业链关键环节迁移至分析引擎页；新增信用/经济/康波周期×产业板块×核心利润/关键位置A股标的(静态样本需核查)",
+    "策略新增量能比(成交量/波动)、资金增量缩量推断与资金来源来龙去脉(含一手核查渠道)",
+    "88项测试全通过"
   ]
 }

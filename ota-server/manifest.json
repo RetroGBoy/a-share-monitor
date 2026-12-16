@@ -1,26 +1,26 @@
 {
-  "apkVersion": "3.4-portfolio-ocr",
-  "apkCode": 7,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.4-portfolio-ocr/A-share-monitor-v3.4-portfolio-ocr.apk",
-  "apkMd5": "39ffb7d8a76ef0797e17b71f92b13aaa",
-  "apkSize": 57253907,
+  "apkVersion": "3.5-dashboard-decisiontree",
+  "apkCode": 8,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.5-dashboard-decisiontree/A-share-monitor-v3.5-dashboard-decisiontree.apk",
+  "apkMd5": "973e5ba2816f16d17f415d222e291106",
+  "apkSize": 57286675,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 05:57:46",
+  "publishedAt": "2026-12-17 06:41:56",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "首页新增持仓体检：券商截图OCR识别导入持仓（离线中文模型，截图不上传）",
-    "一手行情：沪市上交所行情云/深市深交所官网，拿不到标注缺失不填二手数据",
-    "重大变动：巨潮法定披露平台近90天公告",
-    "政策/事件影响+操作策略、产业链卡脖子/利润池/资源占位筛选（结构化推演标注核查）",
-    "46项测试全通过"
+    "首页持仓体检升级为行情仪表盘+决策树：市值/盈亏/持仓概览，市场环境→仓位→风格决策链",
+    "持仓支持沪深股票与场内基金(ETF/LOF)识别与一手行情；OCR新增实时拍照识别",
+    "财经日历接入权威节点引擎：政策会议/经济金融数据/机构业绩排名/交易所规则/海外宏观，含来源与决策参考",
+    "策略与分析引擎整合为持仓后台数据；OTA默认升级源改为GitHub",
+    "主题配色暗夜流金升级、渐变背景与适度动效、精简说明文字；54项测试全通过"
   ]
 }

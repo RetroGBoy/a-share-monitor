@@ -6,6 +6,7 @@ import com.workbuddy.ashare.monitor.core.model.CompanyNotice
 import com.workbuddy.ashare.monitor.core.model.Holding
 import com.workbuddy.ashare.monitor.core.model.HoldingQuote
 import com.workbuddy.ashare.monitor.core.network.SseApi
+import com.workbuddy.ashare.monitor.core.network.ThirdPartyQuoteApi
 import com.workbuddy.ashare.monitor.core.storage.AppPrefs
 import com.workbuddy.ashare.monitor.core.util.Format
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +21,10 @@ import java.util.concurrent.TimeUnit
 
 /**
  * 持仓一手数据仓库。
- *  - 行情：沪市(60/68/9) 走上交所行情云原始快照；深市(00/30) 走深交所官网 getTimeData。
- *          任一接口拿不到一手数据，返回 status=missing 并写明原因，绝不回落媒体二手数据。
+ *  - 行情：优先交易所一手（沪市上交所行情云、深市深交所官网 getTimeData/历史日K）。
+ *          一手拿不到时，回落第三方行情平台的真实成交数据（腾讯财经/新浪财经），
+ *          并在 source/note 明确标注为第三方真实行情、非交易所一手；全失败才 status=missing。
+ *          第三方是真实市场数据，不是媒体二手加工结论。
  *  - 公告：巨潮资讯 hisAnnouncement/query（法定信息披露平台）近 90 天公告。
  *  - 持仓列表：本地持久化（用户 OCR/手动录入）。
  */
@@ -82,8 +85,10 @@ class HoldingRepository(private val prefs: AppPrefs) {
             return@withContext HoldingQuote(code, snap?.name.orEmpty(), dayClose.close, 0.0, 0.0,
                 "SH", "ok", "", "上交所行情云 · 最近交易日收盘", asOf)
         }
+        // 一手未返回：回落第三方真实行情（明确标注，非交易所一手）
+        fallbackThirdParty(code, "SH", snap?.name.orEmpty())?.let { return@withContext it }
         HoldingQuote(code, snap?.name.orEmpty(), status = "missing", market = "SH",
-            note = "上交所行情云未返回一手数据（代码不存在/网络不可达），不填二手行情")
+            note = "上交所一手与第三方行情均未返回（代码不存在/网络不可达）")
     }
 
     /** 深市：深交所官网一手分时接口；非交易时段用官方历史日K取最近收盘兜底。 */
@@ -135,8 +140,18 @@ class HoldingRepository(private val prefs: AppPrefs) {
             }
         } catch (e: Exception) { /* 落到缺失 */ }
 
+        // 深交所一手未返回：回落第三方真实行情（用户允许的真实有效数据，明确标注非一手）
+        fallbackThirdParty(code, "SZ", "")?.let { return@withContext it }
         HoldingQuote(code, status = "missing", market = "SZ",
-            note = "深交所一手接口未返回（非交易时段/限流/代码不存在），不填二手数据")
+            note = "深交所一手与第三方行情均未返回（非交易时段/限流/代码不存在）")
+    }
+
+    /** 第三方真实行情兜底：返回 status=ok 的 HoldingQuote，source 明确标注第三方来源。 */
+    private suspend fun fallbackThirdParty(code: String, market: String, hintName: String): HoldingQuote? {
+        val q = ThirdPartyQuoteApi.fetch(code) ?: return null
+        val name = q.name.ifBlank { hintName }
+        return HoldingQuote(code, name, q.price, q.changePct, q.prevClose, market, "ok", "",
+            q.source, q.asOf)
     }
 
     suspend fun quote(code: String): HoldingQuote = withContext(Dispatchers.IO) {
@@ -147,9 +162,12 @@ class HoldingRepository(private val prefs: AppPrefs) {
             // 深市：股票(00/30/2) + 场内基金(15/16) 走深交所官网分时
             code.startsWith("00") || code.startsWith("30") || code.startsWith("2") ||
                 code.startsWith("15") || code.startsWith("16") -> szQuote(code)
-            code.startsWith("8") || code.startsWith("4") -> HoldingQuote(code, status = "missing",
-                note = "北交所个股一手行情接口待接入，暂不展示二手数据")
-            else -> HoldingQuote(code, status = "missing", note = "无法识别市场 / 场外基金无实时行情，未取到一手数据")
+            code.startsWith("8") || code.startsWith("4") || code.startsWith("92") -> {
+                // 北交所：直接走第三方真实行情（腾讯/新浪均覆盖 bj）
+                fallbackThirdParty(code, "BJ", "") ?: HoldingQuote(code, status = "missing", market = "BJ",
+                    note = "北交所一手接口待接入，第三方行情也未返回")
+            }
+            else -> HoldingQuote(code, status = "missing", note = "无法识别市场 / 场外基金无实时行情，未取到数据")
         }
     }
 

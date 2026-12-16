@@ -6,9 +6,13 @@ import com.workbuddy.ashare.monitor.core.model.DeviceInfo
 import com.workbuddy.ashare.monitor.core.model.NetworkStatus
 import com.workbuddy.ashare.monitor.core.model.UpdateInfo
 import com.workbuddy.ashare.monitor.di.ServiceLocator
+import com.workbuddy.ashare.monitor.ota.OtaProtocol
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 data class SystemUiState(
     val device: DeviceInfo? = null,
@@ -18,6 +22,9 @@ data class SystemUiState(
     val checking: Boolean = false,
     val pushEnabled: Boolean = true,
     val refreshMs: String = "",
+    val downloading: Boolean = false,
+    val downloadProgress: Int = 0,
+    val downloadedApk: File? = null,
     val message: String? = null
 )
 
@@ -83,6 +90,57 @@ class SystemViewModel : ViewModel() {
                 }
                 .onFailure { _ui.value = _ui.value.copy(checking = false, message = "检查失败：${it.message}") }
         }
+    }
+
+    /** 下载最新版本 APK 并拉起安装。发现新版本后由「下载并安装」按钮触发。 */
+    fun downloadAndInstall() {
+        val info = _ui.value.update ?: return
+        if (!info.hasApkUpdate) {
+            _ui.value = _ui.value.copy(message = "当前已是最新版本，无需下载")
+            return
+        }
+        val apk = OtaProtocol.apkInfo(info.manifest)
+        if (!apk.downloadable) {
+            _ui.value = _ui.value.copy(message = "升级清单缺少有效的 APK 下载地址，请检查 manifest.json")
+            return
+        }
+        _ui.value = _ui.value.copy(downloading = true, downloadProgress = 0, message = "正在下载 ${apk.version}…")
+        viewModelScope.launch {
+            ota.downloadApk(apk.url, apk.version, apk.md5) { pct ->
+                // 下载在 IO 线程回调，切回主线程更新 UI
+                viewModelScope.launch(Dispatchers.Main) {
+                    _ui.value = _ui.value.copy(downloadProgress = pct)
+                }
+            }.onSuccess { file ->
+                _ui.value = _ui.value.copy(downloading = false, downloadProgress = 100, downloadedApk = file)
+                if (!ota.canInstallApk()) {
+                    // 未授予「安装未知应用」权限：拉起系统设置页让用户体验一次授权
+                    ota.openInstallSettings()
+                    _ui.value = _ui.value.copy(message = "下载完成，请先允许本应用安装未知应用，再点「安装」")
+                    return@onSuccess
+                }
+                installDownloaded()
+            }.onFailure { e ->
+                _ui.value = _ui.value.copy(downloading = false, downloadProgress = 0,
+                    message = "下载失败：${e.message}")
+            }
+        }
+    }
+
+    /** 授权后 / 下载完成后，用已下载并校验过的 APK 拉起安装。 */
+    fun installDownloaded() {
+        val file = _ui.value.downloadedApk
+        if (file == null || !file.exists()) {
+            _ui.value = _ui.value.copy(message = "尚无已下载的安装包，请先「下载更新」")
+            return
+        }
+        if (!ota.canInstallApk()) {
+            ota.openInstallSettings()
+            _ui.value = _ui.value.copy(message = "请先允许本应用安装未知应用，再点「安装」")
+            return
+        }
+        ota.installApk(file)
+        _ui.value = _ui.value.copy(message = "已拉起安装，请按系统提示完成")
     }
 
     fun consumeMessage() { _ui.value = _ui.value.copy(message = null) }

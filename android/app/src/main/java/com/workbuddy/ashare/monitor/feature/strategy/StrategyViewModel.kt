@@ -7,6 +7,8 @@ import com.workbuddy.ashare.monitor.core.model.StrategyIndicators
 import com.workbuddy.ashare.monitor.core.model.StrategyResult
 import com.workbuddy.ashare.monitor.core.storage.AppPrefs
 import com.workbuddy.ashare.monitor.di.ServiceLocator
+import com.workbuddy.ashare.monitor.domain.analysis.VolumeFundAnalysis
+import com.workbuddy.ashare.monitor.domain.analysis.analyzeVolumeFund
 import com.workbuddy.ashare.monitor.domain.strategy.AdaptResult
 import com.workbuddy.ashare.monitor.domain.strategy.Adapter
 import com.workbuddy.ashare.monitor.domain.usecase.GetStrategyUseCase
@@ -19,6 +21,7 @@ data class StrategyUiState(
     val cached: StrategyIndicators? = null,
     val profile: AdaptProfile = AdaptProfile(),
     val adapted: AdaptResult? = null,
+    val volumeFund: VolumeFundAnalysis? = null,
     val loading: Boolean = false,
     val message: String? = null
 )
@@ -35,6 +38,7 @@ class StrategyViewModel : ViewModel() {
     init {
         // 进入即重算适配（用缓存或空态）
         if (_ui.value.result != null) recomputeAdapt()
+        _ui.value.cached?.let { _ui.value = _ui.value.copy(volumeFund = analyzeVolumeFund(it)) }
     }
 
     fun refresh() {
@@ -43,6 +47,7 @@ class StrategyViewModel : ViewModel() {
             useCase()
                 .onSuccess { r ->
                     _ui.value = _ui.value.copy(result = r, cached = r.indicators, loading = false,
+                        volumeFund = analyzeVolumeFund(r.indicators),
                         message = "已按实时数据重新推断")
                     recomputeAdapt()
                 }

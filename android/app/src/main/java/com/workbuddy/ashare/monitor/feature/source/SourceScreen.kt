@@ -32,6 +32,17 @@ fun SourceScreen() {
                     color = FinColors.Muted, fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
+        item {
+            SectionCard(accent = FinColors.Blue) {
+                SectionTitle("行情兜底 · 第三方真实行情", FinColors.Blue)
+                Spacer(Modifier.height(8.dp))
+                Text("行情优先取交易所一手（上交所行情云 / 深交所官网）；一手未返回时，回落腾讯财经、新浪财经发布的真实成交数据（非媒体二手结论），并在每条行情的来源字段明确标注「第三方真实行情，非交易所一手」。全部失败才标注缺失。",
+                    color = FinColors.Muted, fontSize = 11.5.sp, lineHeight = 17.sp)
+                Spacer(Modifier.height(6.dp))
+                Text("腾讯 qt.gtimg.cn · 新浪 hq.sinajs.cn（覆盖沪深北 A 股与场内基金）",
+                    color = FinColors.Blue, fontSize = 10.sp, lineHeight = 15.sp)
+            }
+        }
         items(groups.toList()) { el -> SourceGroup(el.asJsonObject) }
     }
 }

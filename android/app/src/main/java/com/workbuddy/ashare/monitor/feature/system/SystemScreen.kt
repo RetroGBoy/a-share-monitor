@@ -96,6 +96,34 @@ fun SystemScreen(vm: SystemViewModel) {
                     InfoRow("服务器版本码", u.serverApkCode.toString())
                     Tag(if (u.hasApkUpdate) "发现新版本，可升级" else "当前已是最新版本",
                         if (u.hasApkUpdate) FinColors.Up else FinColors.Down)
+                    if (u.hasApkUpdate) {
+                        Spacer(Modifier.height(10.dp))
+                        when {
+                            state.downloading -> {
+                                Text("正在下载 ${com.workbuddy.ashare.monitor.ota.OtaProtocol.apkInfo(u.manifest).version} ${state.downloadProgress}%",
+                                    color = FinColors.Gold, fontSize = 12.sp)
+                                Spacer(Modifier.height(6.dp))
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    progress = { state.downloadProgress / 100f },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = FinColors.Gold, trackColor = FinColors.Surface3
+                                )
+                            }
+                            state.downloadedApk != null -> {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    PrimaryButton("安装", onClick = { vm.installDownloaded() })
+                                    GhostButton("重新下载", onClick = { vm.downloadAndInstall() })
+                                }
+                            }
+                            else -> {
+                                PrimaryButton("下载并安装更新", onClick = { vm.downloadAndInstall() },
+                                    modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text("下载后自动校验 MD5；第三方 APK 需你在系统弹窗中确认安装。",
+                            color = FinColors.Faint, fontSize = 10.sp)
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

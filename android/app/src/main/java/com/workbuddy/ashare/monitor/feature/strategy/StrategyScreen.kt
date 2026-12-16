@@ -100,6 +100,49 @@ fun StrategyScreen(vm: StrategyViewModel) {
                 }
             }
 
+            // 量能与资金结构
+            state.volumeFund?.let { vf ->
+                item {
+                    SectionCard(accent = FinColors.Blue) {
+                        SectionTitle("量能与资金结构", FinColors.Blue)
+                        Spacer(Modifier.height(8.dp))
+                        // 量能比概览
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatPill("量能比(量/波)", "${vf.volume.vvRatio}", FinColors.Gold, Modifier.weight(1f))
+                            StatPill("量价状态", vf.volume.label,
+                                if (vf.volume.state.contains("健康") || vf.volume.state.contains("蓄势")) FinColors.Up else FinColors.Muted,
+                                Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(vf.volume.note, color = FinColors.Text, fontSize = 11.5.sp, lineHeight = 17.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text("应对：${vf.volume.strategy}", color = FinColors.Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Spacer(Modifier.height(10.dp))
+                        // 增量 / 缩量结论
+                        SectionTitle("资金增量 / 缩量", FinColors.Gold)
+                        Spacer(Modifier.height(5.dp))
+                        Text(vf.increment, color = FinColors.Text, fontSize = 11.5.sp, lineHeight = 17.sp)
+                        Spacer(Modifier.height(10.dp))
+                        // 资金来源来龙去脉
+                        SectionTitle("资金来源 · 来龙去脉", FinColors.Purple)
+                        Spacer(Modifier.height(5.dp))
+                        vf.sources.forEach { s ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(s.name, color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Tag(s.side, when (s.side) { "增量" -> FinColors.Up; "缩量" -> FinColors.Down; else -> FinColors.Gold })
+                                }
+                                Spacer(Modifier.height(3.dp))
+                                Text("脉络 ${s.trace}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                                Text("核查 ${s.verify}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(vf.basis, color = FinColors.Faint, fontSize = 10.sp, lineHeight = 15.sp)
+                    }
+                }
+            }
+
             item {
                 SectionCard(accent = FinColors.Gold) {
                     SectionTitle("操作要点")

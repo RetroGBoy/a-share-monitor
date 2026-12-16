@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.workbuddy.ashare.monitor.core.data.*
 import com.workbuddy.ashare.monitor.core.designsystem.*
+import com.workbuddy.ashare.monitor.domain.analysis.corePositionNames
+import com.workbuddy.ashare.monitor.domain.analysis.cycleTypeNames
 import com.workbuddy.ashare.monitor.feature.map.parseColor
 
 /** 分析引擎：数据处理口径、银行指标、信贷传导、四周期/康波、板块打分框选、产业链。 */
@@ -36,6 +39,9 @@ fun EngineScreen(vm: EngineViewModel) {
     val sectorFactors = remember { StaticRepo.arr("sectorFactors") }
     val industries = remember { StaticRepo.arr("industries") }
     val ranks by vm.ranks
+    val cycleBoards by vm.cycleBoards
+    val coreStocks by vm.coreStocks
+    val chainResults by vm.chainResults
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { SectionCard(accent = FinColors.Blue) { SectionTitle("分析引擎 · 数据处理", FinColors.Blue); Spacer(Modifier.height(8.dp));
@@ -126,6 +132,78 @@ fun EngineScreen(vm: EngineViewModel) {
                     color = FinColors.Muted, fontSize = 11.sp, lineHeight = 16.sp)
             }
         }
+        // 周期 × 产业板块 × 核心标的
+        item {
+            SectionCard(accent = FinColors.Down) {
+                SectionTitle("周期 · 产业板块 · 核心标的", FinColors.Down)
+                Spacer(Modifier.height(6.dp))
+                Text("信用/经济/康波周期各自对应的受益产业板块，及处于关键核心位置/核心利润池的 A 股标的（静态样本，非推荐，需核查最新披露）。",
+                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 15.sp)
+                Spacer(Modifier.height(9.dp))
+                // 周期类型筛选
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    cycleTypeNames().forEach { t ->
+                        EngineChip(t, vm.cycleType.value == t) { vm.setCycleType(t) }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                // 产业板块（按周期分组展示）
+                cycleBoards.groupBy { it.cycleType }.forEach { (type, list) ->
+                    Text(type, color = FinColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    list.forEach { b ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Tag(b.sector, FinColors.Blue)
+                                Text("· ${b.phase}", color = FinColors.Muted, fontSize = 10.5.sp)
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            Text("传导 ${b.logic}", color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)
+                            Text("核查 ${b.verify}", color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 14.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
+        }
+        // 核心标的（关键核心位置 / 核心利润池）
+        item {
+            SectionCard(accent = FinColors.Gold) {
+                SectionTitle("核心标的 · 关键位置 / 核心利润池", FinColors.Gold)
+                Spacer(Modifier.height(6.dp))
+                Text("A 股真实代码，静态结构化示例，非实时推荐；需以交易所披露与最新财报核查。",
+                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 15.sp)
+                Spacer(Modifier.height(9.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    corePositionNames().forEach { p ->
+                        EngineChip(p, vm.corePosition.value == p) { vm.setCorePosition(p) }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = vm.coreKeyword.value, onValueChange = { vm.setCoreKeyword(it) },
+                    label = { Text("过滤：代码 / 名称 / 产业链", fontSize = 11.sp) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                coreStocks.forEach { s ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                        .background(FinColors.Surface2).padding(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("${s.name} ${s.code}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Tag(s.position, when (s.position) {
+                                "核心利润池" -> FinColors.Gold; "卡脖子" -> FinColors.Up
+                                "资源占位" -> FinColors.Blue; else -> FinColors.Purple
+                            })
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text("${s.chain} · ${s.logic}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                        Text("核查 ${s.verify}", color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 14.sp)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                if (coreStocks.isEmpty()) EmptyHint("无匹配标的，试试其他位置或关键词")
+            }
+        }
         // 板块打分
         item {
             SectionCard(accent = FinColors.Gold) {
@@ -177,10 +255,55 @@ fun EngineScreen(vm: EngineViewModel) {
                 Text(String.format("%.1f", s.total), color = sc, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
-        // 产业链
+        // 产业链关键环节（从持仓体检迁移至此）
+        item {
+            SectionCard(accent = FinColors.Down) {
+                SectionTitle("产业链关键环节", FinColors.Down)
+                Spacer(Modifier.height(6.dp))
+                Text("按关键环节视角（卡脖子/利润池/资源占位/国产替代/景气传导）筛选。静态样本，需以一手信息核查。",
+                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 15.sp)
+                Spacer(Modifier.height(9.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("全部", "卡脖子", "利润池", "资源占位", "国产替代", "景气传导").forEach { l ->
+                        EngineChip(l, vm.chainLens.value == l) { vm.setChainLens(l) }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = vm.chainKeyword.value, onValueChange = { vm.setChainKeyword(it) },
+                    label = { Text("过滤：产业链 / 环节名", fontSize = 11.sp) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                chainResults.take(14).forEach { link ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${link.chain}·${link.link}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Tag(link.lens, when (link.lens) {
+                                "卡脖子" -> FinColors.Up; "利润池" -> FinColors.Gold
+                                "资源占位" -> FinColors.Blue; else -> FinColors.Purple
+                            })
+                        }
+                        Text(link.whyKey, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                        Text("核查 ${link.verify}", color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 14.sp)
+                    }
+                }
+                if (chainResults.isEmpty()) EmptyHint("无匹配环节，试试其他视角或关键词")
+            }
+        }
+        // 产业链传导结构
         item { SectionTitle("产业链传导结构", FinColors.Gold) }
         items(industries.toList()) { ind -> IndustryCard(ind.asJsonObject) }
     }
+}
+
+/** 分析引擎内部的小筛选芯片。 */
+@Composable
+private fun EngineChip(label: String, active: Boolean, onClick: () -> Unit) {
+    Text(label, color = if (active) FinColors.Gold else FinColors.Muted,
+        fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(7.dp))
+            .background(if (active) FinColors.Gold.copy(alpha = 0.16f) else FinColors.Surface2)
+            .border(1.dp, if (active) FinColors.Gold else FinColors.Line, RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 6.dp))
 }
 
 @Composable

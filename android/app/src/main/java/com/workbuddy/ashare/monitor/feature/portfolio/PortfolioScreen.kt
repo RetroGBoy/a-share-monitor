@@ -179,26 +179,15 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
             }
         }
 
-        // ⑤ 产业链关键环节
-        item {
-            SectionCard(accent = FinColors.Down) {
-                SectionTitle("产业链关键环节", FinColors.Down)
-                Spacer(Modifier.height(9.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("全部", "卡脖子", "利润池", "资源占位", "国产替代", "景气传导").forEach { l ->
-                        Chip(l, st.chainLens == l) { vm.setChainLens(l) }
-                    }
-                }
-                Spacer(Modifier.height(9.dp))
-                OutlinedTextField(value = st.chainKeyword, onValueChange = vm::setChainKeyword,
-                    label = { Text("过滤：产业链 / 环节名", fontSize = 11.sp) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(), colors = tfColors)
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton("筛选关键环节", { vm.runChainScreen() }, modifier = Modifier.fillMaxWidth())
-                st.chainResults.take(12).forEach { ChainRow(it) }
-                if (st.holdingTags.values.any { it.isNotEmpty() }) {
-                    Spacer(Modifier.height(10.dp))
-                    Text("持仓关联环节（静态匹配 · 需确认）", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        // ⑤ 产业链关键环节已迁移至「分析引擎」页；此处仅保留持仓关联环节提示
+        if (st.holdingTags.values.any { it.isNotEmpty() }) {
+            item {
+                SectionCard(accent = FinColors.Down) {
+                    SectionTitle("持仓关联产业链环节", FinColors.Down)
+                    Spacer(Modifier.height(8.dp))
+                    Text("静态匹配 · 需确认；完整的关键环节筛选与核心标的见「分析引擎」。",
+                        color = FinColors.Faint, fontSize = 10.5.sp, lineHeight = 15.sp)
+                    Spacer(Modifier.height(6.dp))
                     st.holdingTags.filter { it.value.isNotEmpty() }.forEach { (code, tags) ->
                         Text("$code ${tags.joinToString("；")}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
                     }

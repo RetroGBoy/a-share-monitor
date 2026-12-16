@@ -117,11 +117,12 @@ class OtaManager(private val ctx: Context, private val prefs: AppPrefs) {
     }
 
     // ===== 下载 APK 并校验 =====
-    suspend fun downloadApk(url: String, version: String, md5: String?): Result<File> = withContext(Dispatchers.IO) {
+    /** @param onProgress 下载进度百分比回调（0-100），在 IO 线程回调，UI 层需切主线程。 */
+    suspend fun downloadApk(url: String, version: String, md5: String?, onProgress: ((Int) -> Unit)? = null): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
             val dir = File(ctx.cacheDir, "ota/apk").apply { if (!exists()) mkdirs() }
             val apk = File(dir, "update-${version.ifEmpty { "new" }}.apk")
-            downloadToFile(url, apk)
+            downloadToFile(url, apk, onProgress)
             if (!md5.isNullOrEmpty()) {
                 val actual = md5Of(apk)
                 if (!md5.equals(actual, ignoreCase = true)) {
@@ -178,12 +179,27 @@ class OtaManager(private val ctx: Context, private val prefs: AppPrefs) {
         }
     }
 
-    private fun downloadToFile(url: String, dest: File) {
+    private fun downloadToFile(url: String, dest: File, onProgress: ((Int) -> Unit)? = null) {
         val req = Request.Builder().url(url).build()
         client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
+            val total = resp.body?.contentLength() ?: -1L
+            var downloaded = 0L
+            var lastPct = -1
             resp.body?.byteStream()?.use { input ->
-                FileOutputStream(dest).use { out -> input.copyTo(out, 8192) }
+                FileOutputStream(dest).use { out ->
+                    val buf = ByteArray(8192)
+                    var n = input.read(buf)
+                    while (n > 0) {
+                        out.write(buf, 0, n)
+                        downloaded += n
+                        if (onProgress != null && total > 0) {
+                            val pct = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                            if (pct != lastPct) { lastPct = pct; onProgress(pct) }
+                        }
+                        n = input.read(buf)
+                    }
+                }
             } ?: throw java.io.IOException("空响应")
         }
     }

@@ -1,0 +1,171 @@
+package com.workbuddy.ashare.monitor.feature.portfolio
+
+import android.graphics.Bitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.workbuddy.ashare.monitor.core.model.ChainLink
+import com.workbuddy.ashare.monitor.core.model.CompanyNotice
+import com.workbuddy.ashare.monitor.core.model.Holding
+import com.workbuddy.ashare.monitor.core.model.HoldingQuote
+import com.workbuddy.ashare.monitor.core.model.ImpactAnalysis
+import com.workbuddy.ashare.monitor.core.ocr.OcrEngine
+import com.workbuddy.ashare.monitor.core.ocr.parseHoldingsFromText
+import com.workbuddy.ashare.monitor.data.repository.HoldingRepository
+import com.workbuddy.ashare.monitor.di.ServiceLocator
+import com.workbuddy.ashare.monitor.domain.analysis.analyzeImpact
+import com.workbuddy.ashare.monitor.domain.analysis.matchRules
+import com.workbuddy.ashare.monitor.domain.analysis.neutralImpact
+import com.workbuddy.ashare.monitor.domain.analysis.screenChains
+import com.workbuddy.ashare.monitor.domain.analysis.tagHoldings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+data class PortfolioUiState(
+    val holdings: List<Holding> = emptyList(),
+    val quotes: Map<String, HoldingQuote> = emptyMap(),
+    val quotesLoading: Boolean = false,
+    val notices: Map<String, List<CompanyNotice>> = emptyMap(),
+    val noticesLoading: Boolean = false,
+    // OCR 导入
+    val ocrRunning: Boolean = false,
+    val ocrRawText: String = "",
+    val candidates: List<Holding> = emptyList(),
+    // 影响分析
+    val policyInput: String = "",
+    val analyses: List<ImpactAnalysis> = emptyList(),
+    val analysisRunning: Boolean = false,
+    // 产业链筛选
+    val chainLens: String = "全部",
+    val chainKeyword: String = "",
+    val chainResults: List<ChainLink> = emptyList(),
+    // 关联标签
+    val holdingTags: Map<String, List<String>> = emptyMap(),
+    val message: String? = null
+)
+
+class PortfolioViewModel : ViewModel() {
+    private val repo: HoldingRepository = ServiceLocator.holdingRepository()
+
+    private val _ui = MutableStateFlow(PortfolioUiState(holdings = repo.loadHoldings()))
+    val ui: StateFlow<PortfolioUiState> = _ui
+
+    init {
+        refreshQuotes()
+        refreshTags()
+    }
+
+    fun consumeMessage() { _ui.value = _ui.value.copy(message = null) }
+
+    // ---------- OCR 截图识别 ----------
+    fun recognize(bitmap: Bitmap) {
+        _ui.value = _ui.value.copy(ocrRunning = true, ocrRawText = "", candidates = emptyList(), message = null)
+        viewModelScope.launch {
+            OcrEngine.recognize(bitmap)
+                .onSuccess { text ->
+                    val parsed = parseHoldingsFromText(text)
+                    _ui.value = _ui.value.copy(
+                        ocrRunning = false, ocrRawText = text, candidates = parsed,
+                        message = if (parsed.isEmpty()) "未从截图识别到持仓代码，请检查图片或手动录入" else "识别到 ${parsed.size} 只候选，请核对后导入"
+                    )
+                }
+                .onFailure {
+                    _ui.value = _ui.value.copy(ocrRunning = false, message = "图片识别失败：${it.message ?: "未知错误"}")
+                }
+        }
+    }
+
+    fun updateCandidate(index: Int, patch: Holding) {
+        val list = _ui.value.candidates.toMutableList()
+        if (index in list.indices) list[index] = patch
+        _ui.value = _ui.value.copy(candidates = list)
+    }
+
+    fun removeCandidate(index: Int) {
+        _ui.value = _ui.value.copy(candidates = _ui.value.candidates.filterIndexed { i, _ -> i != index })
+    }
+
+    fun confirmCandidates() {
+        val list = repo.addHoldings(_ui.value.candidates.filter { it.code.isNotBlank() })
+        _ui.value = _ui.value.copy(holdings = list, candidates = emptyList(), ocrRawText = "",
+            message = "已导入 ${list.size} 只持仓，行情将自动刷新")
+        refreshQuotes(); refreshTags()
+    }
+
+    // ---------- 手动录入 ----------
+    fun addManual(h: Holding) {
+        val list = repo.addHoldings(listOf(h))
+        _ui.value = _ui.value.copy(holdings = list, message = "已添加 ${h.code}")
+        refreshQuotes(); refreshTags()
+    }
+
+    fun removeHolding(code: String) {
+        val list = repo.removeHolding(code)
+        val q = _ui.value.quotes.toMutableMap(); q.remove(code)
+        _ui.value = _ui.value.copy(holdings = list, quotes = q, message = "已移除 $code")
+        refreshTags()
+    }
+
+    // ---------- 一手行情 ----------
+    fun refreshQuotes() {
+        _ui.value = _ui.value.copy(quotesLoading = true)
+        viewModelScope.launch {
+            val list = repo.loadHoldings()
+            val qs = repo.quotes(list).associateBy { it.code }
+            _ui.value = _ui.value.copy(quotes = qs, quotesLoading = false)
+        }
+    }
+
+    // ---------- 重大变动 ----------
+    fun loadNotices() {
+        _ui.value = _ui.value.copy(noticesLoading = true)
+        viewModelScope.launch {
+            val map = mutableMapOf<String, List<CompanyNotice>>()
+            repo.loadHoldings().forEach { map[it.code] = repo.notices(it.code) }
+            _ui.value = _ui.value.copy(notices = map, noticesLoading = false,
+                message = "已拉取法定披露公告（巨潮），仅展示一手原文标题")
+        }
+    }
+
+    // ---------- 政策/事件影响分析 ----------
+    fun setPolicyInput(s: String) { _ui.value = _ui.value.copy(policyInput = s) }
+
+    fun runImpact() {
+        val raw = _ui.value.policyInput.trim()
+        val holdings = repo.loadHoldings()
+        if (holdings.isEmpty()) {
+            _ui.value = _ui.value.copy(message = "请先导入持仓个股")
+            return
+        }
+        _ui.value = _ui.value.copy(analysisRunning = true, message = null)
+        viewModelScope.launch {
+            val matched = if (raw.isEmpty()) emptyList() else matchRules(raw)
+            val results = holdings.map { h ->
+                if (matched.isNotEmpty()) {
+                    matched.first().let { analyzeImpact(h, it, raw) }
+                } else {
+                    neutralImpact(h, raw)
+                }
+            }
+            _ui.value = _ui.value.copy(analyses = results, analysisRunning = false,
+                message = if (matched.isEmpty()) "规则库未命中该事件关键词，输出中性检查清单（需核对一手原文）"
+                          else "已按「${matched.first().name}」规则推演，结论为条件句，需一手信息核查")
+        }
+    }
+
+    // ---------- 产业链关键环节筛选 ----------
+    fun setChainLens(l: String) {
+        _ui.value = _ui.value.copy(chainLens = l, chainResults = screenChains(l, _ui.value.chainKeyword))
+    }
+    fun setChainKeyword(k: String) {
+        _ui.value = _ui.value.copy(chainKeyword = k, chainResults = screenChains(_ui.value.chainLens, k))
+    }
+    fun runChainScreen() {
+        _ui.value = _ui.value.copy(chainResults = screenChains(_ui.value.chainLens, _ui.value.chainKeyword),
+            holdingTags = tagHoldings(repo.loadHoldings()))
+    }
+
+    private fun refreshTags() {
+        _ui.value = _ui.value.copy(holdingTags = tagHoldings(repo.loadHoldings()))
+    }
+}

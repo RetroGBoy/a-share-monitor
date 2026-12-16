@@ -1,11 +1,15 @@
 package com.workbuddy.ashare.monitor.feature.alert
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -15,7 +19,7 @@ import com.workbuddy.ashare.monitor.core.designsystem.*
 import kotlinx.coroutines.awaitCancellation
 
 @Composable
-fun AlertScreen(vm: AlertViewModel) {
+fun AlertScreen(vm: AlertViewModel, onOpenPortfolio: () -> Unit = {}) {
     val state by vm.ui.collectAsState()
     val snapshot = state.snapshot
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -33,6 +37,26 @@ fun AlertScreen(vm: AlertViewModel) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // 首页快捷入口：持仓体检（截图识别导入 + 一手行情 + 影响分析 + 产业链筛选）
+        item {
+            SectionCard(accent = FinColors.Gold) {
+                Row(Modifier.fillMaxWidth().clickable { onOpenPortfolio() },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(FinColors.Gold.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                        Text("持", color = FinColors.Gold, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("持仓体检 · 进入 ›", color = FinColors.Text, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text("截图识别导入 · 一手行情 · 重大变动 · 政策影响 · 产业链关键环节",
+                            color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                    }
+                }
+            }
+        }
+
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {

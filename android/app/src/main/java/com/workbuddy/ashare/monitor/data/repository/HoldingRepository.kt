@@ -1,0 +1,194 @@
+package com.workbuddy.ashare.monitor.data.repository
+
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.workbuddy.ashare.monitor.core.model.CompanyNotice
+import com.workbuddy.ashare.monitor.core.model.Holding
+import com.workbuddy.ashare.monitor.core.model.HoldingQuote
+import com.workbuddy.ashare.monitor.core.network.SseApi
+import com.workbuddy.ashare.monitor.core.storage.AppPrefs
+import com.workbuddy.ashare.monitor.core.util.Format
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+/**
+ * 持仓一手数据仓库。
+ *  - 行情：沪市(60/68/9) 走上交所行情云原始快照；深市(00/30) 走深交所官网 getTimeData。
+ *          任一接口拿不到一手数据，返回 status=missing 并写明原因，绝不回落媒体二手数据。
+ *  - 公告：巨潮资讯 hisAnnouncement/query（法定信息披露平台）近 90 天公告。
+ *  - 持仓列表：本地持久化（用户 OCR/手动录入）。
+ */
+class HoldingRepository(private val prefs: AppPrefs) {
+
+    companion object {
+        const val KEY_HOLDINGS = "portfolio_holdings"
+        private const val SZSE_TIME = "https://www.szse.cn/api/market/ssjjhq/getTimeData"
+        private const val CNINFO_QUERY = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
+    }
+
+    private val gson = Gson()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build()
+
+    // ---------- 持仓本地持久化 ----------
+    fun loadHoldings(): List<Holding> = prefs.getObj<List<Holding>>(KEY_HOLDINGS) ?: emptyList()
+
+    fun saveHoldings(list: List<Holding>) { prefs.put(KEY_HOLDINGS, list) }
+
+    fun addHoldings(newOnes: List<Holding>): List<Holding> {
+        val merged = LinkedHashMap<String, Holding>()
+        loadHoldings().forEach { merged[it.code] = it }
+        newOnes.filter { it.code.isNotBlank() }.forEach { merged[it.code] = it }
+        val list = merged.values.toList()
+        saveHoldings(list)
+        return list
+    }
+
+    fun removeHolding(code: String): List<Holding> {
+        val list = loadHoldings().filterNot { it.code == code }
+        saveHoldings(list)
+        return list
+    }
+
+    fun updateHolding(h: Holding): List<Holding> {
+        val list = loadHoldings().map { if (it.code == h.code) h else it }
+        saveHoldings(list)
+        return list
+    }
+
+    // ---------- 一手行情 ----------
+    /** 沪市：上交所行情云原始快照。 */
+    private suspend fun shQuote(code: String): HoldingQuote = withContext(Dispatchers.IO) {
+        val snap = SseApi.stockSnapshot(code)
+        if (snap == null) {
+            HoldingQuote(code, "", status = "missing", market = "SH",
+                note = "上交所行情云未返回该代码一手数据（非交易时段/代码不存在/网络不可达）")
+        } else {
+            HoldingQuote(code, snap.name, snap.last, snap.chgRate, snap.prevClose,
+                "SH", "ok", "", "上交所行情云 · 原始快照", snap.timestamp)
+        }
+    }
+
+    /** 深市：深交所官网一手分时接口。 */
+    private suspend fun szQuote(code: String): HoldingQuote = withContext(Dispatchers.IO) {
+        try {
+            val url = "$SZSE_TIME?random=${System.currentTimeMillis()}&marketId=1&code=$code"
+            val req = Request.Builder().url(url)
+                .header("User-Agent", "Mozilla/5.0")
+                .header("Referer", "https://www.szse.cn/")
+                .build()
+            val body = client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
+                resp.body?.string() ?: throw java.io.IOException("空响应")
+            }
+            val root = gson.fromJson(body, JsonObject::class.java)
+            val d = root?.getAsJsonObject("data")
+                ?: return@withContext HoldingQuote(code, status = "missing", market = "SZ",
+                    note = "深交所接口未返回 data 一手数据，不展示二手行情")
+            val name = d.str("name")
+            val last = d.num("last")
+            if (name.isEmpty() || last <= 0.0) {
+                HoldingQuote(code, name, status = "missing", market = "SZ",
+                    note = "深交所实时字段为空（非交易时段或代码不存在），不展示二手行情")
+            } else {
+                val prev = d.num("prevclose")
+                val chg = d.num("changepercent")
+                HoldingQuote(code, name, last, chg, prev, "SZ", "ok", "",
+                    "深交所官网 · 一手分时", Format.nowStamp())
+            }
+        } catch (e: Exception) {
+            HoldingQuote(code, status = "missing", market = "SZ",
+                note = "深交所一手接口暂不可达（${e.message ?: "网络错误"}），不展示二手行情")
+        }
+    }
+
+    suspend fun quote(code: String): HoldingQuote = withContext(Dispatchers.IO) {
+        when {
+            code.startsWith("60") || code.startsWith("68") || code.startsWith("9") -> shQuote(code)
+            code.startsWith("00") || code.startsWith("30") || code.startsWith("2") -> szQuote(code)
+            code.startsWith("8") || code.startsWith("4") -> HoldingQuote(code, status = "missing",
+                note = "北交所个股一手行情接口待接入，暂不展示二手数据")
+            else -> HoldingQuote(code, status = "missing", note = "无法识别市场，未取到一手数据")
+        }
+    }
+
+    suspend fun quotes(holdings: List<Holding>): List<HoldingQuote> = withContext(Dispatchers.IO) {
+        holdings.map { quote(it.code) }
+    }
+
+    // ---------- 重大变动（法定披露公告） ----------
+    suspend fun notices(code: String, pageSize: Int = 6): List<CompanyNotice> = withContext(Dispatchers.IO) {
+        try {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA)
+            val end = Date()
+            val start = Date(end.time - 90L * 24 * 3600 * 1000)
+            val seDate = "${sdf.format(start)}~${sdf.format(end)}"
+            // 巨潮 orgId 规则：沪市 gssh0+code，深市 gssz+code；先按 stock 精确查
+            val orgId = if (code.startsWith("6")) "gssh0$code" else "gssz$code"
+            val form = FormBody.Builder()
+                .add("pageNum", "1").add("pageSize", pageSize.toString())
+                .add("column", if (code.startsWith("6")) "sse" else "szse")
+                .add("tabName", "fulltext").add("plate", "")
+                .add("stock", "$code,$orgId")
+                .add("searchkey", "").add("secid", "").add("category", "")
+                .add("trade", "").add("seDate", seDate)
+                .add("sortName", "time").add("sortType", "desc").add("isHLtitle", "true")
+                .build()
+            val req = Request.Builder().url(CNINFO_QUERY)
+                .header("User-Agent", "Mozilla/5.0")
+                .header("Referer", "http://www.cninfo.com.cn/")
+                .addHeader("X-Requested-With", "XMLHttpRequest")
+                .post(form).build()
+            val body = client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
+                resp.body?.string() ?: throw java.io.IOException("空响应")
+            }
+            val arr = gson.fromJson(body, JsonObject::class.java)
+                ?.getAsJsonArray("announcements") ?: return@withContext emptyList()
+            val out = mutableListOf<CompanyNotice>()
+            for (el in arr) {
+                val o = el.asJsonObject
+                val title = o.str("announcementTitle")
+                if (title.isBlank()) continue
+                out += CompanyNotice(
+                    code = code,
+                    title = title,
+                    time = o.num("announcementTime").let { ts ->
+                        if (ts > 0) sdf.format(Date(ts.toLong())) else ""
+                    },
+                    category = categorize(title),
+                    url = o.str("adjunctUrl").let { if (it.isEmpty()) "" else "http://static.cninfo.com.cn/$it" }
+                )
+            }
+            out
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun categorize(title: String): String = when {
+        title.contains("业绩预告") || title.contains("业绩预增") || title.contains("业绩预减") -> "业绩"
+        title.contains("分红") || title.contains("权益分派") || title.contains("利润分配") -> "分红"
+        title.contains("重组") || title.contains("收购") || title.contains("重大资产") -> "重组"
+        title.contains("增持") || title.contains("减持") -> "股东增减持"
+        title.contains("风险") || title.contains("立案") || title.contains("问询") -> "风险"
+        title.contains("回购") -> "回购"
+        else -> "其他公告"
+    }
+}
+
+private fun JsonObject.str(key: String): String =
+    this.get(key)?.takeIf { !it.isJsonNull }?.asString ?: ""
+
+private fun JsonObject.num(key: String): Double =
+    this.get(key)?.takeIf { !it.isJsonNull && it.isJsonPrimitive }
+        ?.asString?.toDoubleOrNull() ?: 0.0

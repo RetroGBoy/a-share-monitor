@@ -67,4 +67,32 @@ object SseApi {
     }
 
     data class Snapshot(val name: String, val value: String, val change: String, val timestamp: String)
+
+    /**
+     * 个股原始数值快照（上交所一手）。带双重校验：
+     *  1) 返回 code 必须等于请求 code；2) 名称不得含「指数」——避免深市代码 000001 被误当上证指数。
+     * 字段顺序：code,name,last,chg_rate,prev_close,open,high,low
+     */
+    suspend fun stockSnapshot(code: String): StockSnap? = withContext(Dispatchers.IO) {
+        try {
+            val url = "$BASE/v1/sh1/snap/$code?select=code%2Cname%2Clast%2Cchg_rate%2Cprev_close%2Copen%2Chigh%2Clow"
+            val resp = gson.fromJson(get(url), SnapResp::class.java)
+            val s = resp.snap ?: return@withContext null
+            if (s.size < 5) return@withContext null
+            if (s[0].toString() != code) return@withContext null
+            val name = s[1].toString()
+            if (name.contains("指数")) return@withContext null
+            val last = (s[2] as? Number)?.toDouble() ?: return@withContext null
+            if (last <= 0) return@withContext null
+            val chg = (s[3] as? Number)?.toDouble() ?: 0.0
+            val prev = (s[4] as? Number)?.toDouble() ?: 0.0
+            StockSnap(code, name, last, chg, prev,
+                "${resp.date ?: ""} ${resp.time ?: ""}".trim())
+        } catch (e: Exception) { null }
+    }
+
+    data class StockSnap(
+        val code: String, val name: String, val last: Double,
+        val chgRate: Double, val prevClose: Double, val timestamp: String
+    )
 }

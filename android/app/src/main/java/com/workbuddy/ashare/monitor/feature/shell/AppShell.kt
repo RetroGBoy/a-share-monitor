@@ -43,10 +43,13 @@ import com.workbuddy.ashare.monitor.feature.engine.EngineViewModel
 import com.workbuddy.ashare.monitor.feature.review.ReviewScreen
 import com.workbuddy.ashare.monitor.feature.policy.PolicyScreen
 import com.workbuddy.ashare.monitor.feature.policy.PolicyViewModel
+import com.workbuddy.ashare.monitor.feature.portfolio.PortfolioScreen
+import com.workbuddy.ashare.monitor.feature.portfolio.PortfolioViewModel
 
 /** 全部 13 个模块的统一导航目标。 */
 enum class Dest(val route: String, val label: String, val icon: ImageVector, val desc: String) {
     Alert("alert", "预警看板", Icons.Filled.Dashboard, "一手行情与事件预警"),
+    Portfolio("portfolio", "持仓体检", Icons.Filled.AccountBalanceWallet, "截图导入·一手行情·影响分析"),
     Calendar("cal", "财经日历", Icons.Filled.CalendarMonth, "季节窗口与确定性事件"),
     Strategy("strategy", "实时策略", Icons.Filled.TrendingUp, "五维打分与个性化适配"),
     Rules("rules", "规律库", Icons.Filled.LibraryBooks, "跨年/春季规律与边界"),
@@ -61,7 +64,7 @@ enum class Dest(val route: String, val label: String, val icon: ImageVector, val
     System("system", "系统中心", Icons.Filled.Settings, "设备/网络/OTA升级")
 }
 
-private val MAIN_TABS = listOf(Dest.Alert, Dest.Calendar, Dest.Strategy, Dest.Engine, Dest.System)
+private val MAIN_TABS = listOf(Dest.Alert, Dest.Portfolio, Dest.Calendar, Dest.Strategy, Dest.Engine, Dest.System)
 private val MORE_GRID = Dest.entries.filter { it !in MAIN_TABS }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,7 +120,8 @@ fun AppShell() {
                 MoreHub(onPick = { current = it.route; moreOpen = false })
             } else {
                 when (current) {
-                    "alert" -> { val vm: AlertViewModel = viewModel(); AlertScreen(vm) }
+                    "alert" -> { val vm: AlertViewModel = viewModel(); AlertScreen(vm, onOpenPortfolio = { current = "portfolio" }) }
+                    "portfolio" -> { val vm: PortfolioViewModel = viewModel(); PortfolioScreen(vm) }
                     "strategy" -> { val vm: StrategyViewModel = viewModel(); StrategyScreen(vm) }
                     "system" -> { val vm: SystemViewModel = viewModel(); SystemScreen(vm) }
                     "cal" -> CalendarScreen()

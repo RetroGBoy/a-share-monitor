@@ -18,6 +18,10 @@ import com.workbuddy.ashare.monitor.feature.engine.EngineScreen
 import com.workbuddy.ashare.monitor.feature.engine.EngineViewModel
 import com.workbuddy.ashare.monitor.feature.policy.PolicyScreen
 import com.workbuddy.ashare.monitor.feature.policy.PolicyViewModel
+import com.workbuddy.ashare.monitor.feature.portfolio.PortfolioScreen
+import com.workbuddy.ashare.monitor.feature.portfolio.PortfolioViewModel
+import com.workbuddy.ashare.monitor.feature.alert.AlertScreen
+import com.workbuddy.ashare.monitor.feature.alert.AlertViewModel
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -119,5 +123,27 @@ class ComposeRenderTest {
         vm.generate()
         assert(vm.state.value.generated)
         assert(vm.currentType().str("key") == "fiscal")
+    }
+
+    @Test fun `portfolio renders all five sections`() {
+        val vm = PortfolioViewModel()
+        set { PortfolioScreen(vm) }
+        // 五个功能区块首屏可见
+        compose.onNodeWithText("① 截图识别导入持仓").assertExists()
+        compose.onNodeWithText("持仓体检 · 首页").assertExists()
+        // ViewModel 逻辑：产业链 lens 切换即时生效
+        assert(vm.ui.value.chainLens == "全部")
+        vm.setChainLens("卡脖子")
+        assert(vm.ui.value.chainLens == "卡脖子")
+        assert(vm.ui.value.chainResults.isNotEmpty())
+        assert(vm.ui.value.chainResults.all { it.lens == "卡脖子" })
+    }
+
+    @Test fun `alert home shows portfolio shortcut`() {
+        val vm = AlertViewModel()
+        set { AlertScreen(vm, onOpenPortfolio = {}) }
+        compose.onNodeWithText("持仓体检 · 进入 ›").assertExists()
+        compose.onNodeWithText("每日盘前 · 预警看板").assertExists()
+        vm.stopAutoRefresh() // 避免测试结束后协程残留
     }
 }

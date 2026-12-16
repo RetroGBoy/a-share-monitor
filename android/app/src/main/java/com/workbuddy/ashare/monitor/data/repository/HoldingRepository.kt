@@ -113,11 +113,15 @@ class HoldingRepository(private val prefs: AppPrefs) {
 
     suspend fun quote(code: String): HoldingQuote = withContext(Dispatchers.IO) {
         when {
-            code.startsWith("60") || code.startsWith("68") || code.startsWith("9") -> shQuote(code)
-            code.startsWith("00") || code.startsWith("30") || code.startsWith("2") -> szQuote(code)
+            // 沪市：股票(60/68/9) + 场内基金(50/51/56/58) 均走上交所行情云原始快照
+            code.startsWith("60") || code.startsWith("68") || code.startsWith("9") ||
+                code.startsWith("50") || code.startsWith("51") || code.startsWith("56") || code.startsWith("58") -> shQuote(code)
+            // 深市：股票(00/30/2) + 场内基金(15/16) 走深交所官网分时
+            code.startsWith("00") || code.startsWith("30") || code.startsWith("2") ||
+                code.startsWith("15") || code.startsWith("16") -> szQuote(code)
             code.startsWith("8") || code.startsWith("4") -> HoldingQuote(code, status = "missing",
                 note = "北交所个股一手行情接口待接入，暂不展示二手数据")
-            else -> HoldingQuote(code, status = "missing", note = "无法识别市场，未取到一手数据")
+            else -> HoldingQuote(code, status = "missing", note = "无法识别市场 / 场外基金无实时行情，未取到一手数据")
         }
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,6 +32,7 @@ import com.workbuddy.ashare.monitor.feature.strategy.StrategyViewModel
 import com.workbuddy.ashare.monitor.feature.system.SystemScreen
 import com.workbuddy.ashare.monitor.feature.system.SystemViewModel
 import com.workbuddy.ashare.monitor.feature.calendar.CalendarScreen
+import com.workbuddy.ashare.monitor.feature.calendar.CalendarViewModel
 import com.workbuddy.ashare.monitor.feature.rules.RulesScreen
 import com.workbuddy.ashare.monitor.feature.signals.SignalsScreen
 import com.workbuddy.ashare.monitor.feature.scenario.ScenarioScreen
@@ -80,7 +82,7 @@ fun AppShell() {
                 title = {
                     Column {
                         Text(dest.label, color = FinColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("原生架构 v3.1 · 13 模块 · 交易所一手数据", color = FinColors.Muted, fontSize = 10.sp)
+                        Text("行情仪表盘 · 决策树 · 交易所一手数据", color = FinColors.Muted, fontSize = 10.sp)
                     }
                 },
                 navigationIcon = {
@@ -115,7 +117,11 @@ fun AppShell() {
         },
         containerColor = FinColors.Bg
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize().background(FinColors.Bg)) {
+        Box(Modifier.padding(pad).fillMaxSize().background(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(FinColors.Bg, Color(0xFF0C1526), FinColors.Bg)
+            )
+        )) {
             if (moreOpen) {
                 MoreHub(onPick = { current = it.route; moreOpen = false })
             } else {
@@ -124,7 +130,7 @@ fun AppShell() {
                     "portfolio" -> { val vm: PortfolioViewModel = viewModel(); PortfolioScreen(vm) }
                     "strategy" -> { val vm: StrategyViewModel = viewModel(); StrategyScreen(vm) }
                     "system" -> { val vm: SystemViewModel = viewModel(); SystemScreen(vm) }
-                    "cal" -> CalendarScreen()
+                    "cal" -> { val vm: CalendarViewModel = viewModel(); CalendarScreen(vm) }
                     "rules" -> RulesScreen()
                     "sig" -> SignalsScreen()
                     "scenario" -> { val vm: ScenarioViewModel = viewModel { ScenarioViewModel(ServiceLocator.prefs()) }; ScenarioScreen(vm) }
@@ -134,7 +140,7 @@ fun AppShell() {
                     "map" -> MapScreen()
                     "stock" -> StockScreen()
                     "source" -> SourceScreen()
-                    else -> CalendarScreen()
+                    else -> { val vm: CalendarViewModel = viewModel(); CalendarScreen(vm) }
                 }
             }
         }

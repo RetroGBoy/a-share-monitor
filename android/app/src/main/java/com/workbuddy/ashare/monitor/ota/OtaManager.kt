@@ -36,7 +36,12 @@ class OtaManager(private val ctx: Context, private val prefs: AppPrefs) {
     private val gson = Gson()
 
     companion object {
-        const val DEFAULT_SERVER = "http://10.0.2.2:8899"
+        /** 默认从 GitHub raw 拉取 manifest（在线升级走 GitHub Releases）。 */
+        const val DEFAULT_SERVER = "https://raw.githubusercontent.com/RetroGBoy/a-share-monitor/main/ota-server"
+        const val GITHUB_HOST = "raw.githubusercontent.com"
+
+        /** 是否为 GitHub raw 源（GitHub 无 WebSocket 推送服务，此时跳过 WS 长连接）。 */
+        fun isGitHubSource(url: String): Boolean = url.contains(GITHUB_HOST, ignoreCase = true)
     }
 
     fun serverUrl(): String {

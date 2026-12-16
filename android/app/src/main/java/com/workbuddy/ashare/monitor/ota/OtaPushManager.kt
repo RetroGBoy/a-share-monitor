@@ -57,6 +57,11 @@ class OtaPushManager(
     fun start() {
         if (!enabled()) return
         if (running) return
+        // GitHub 源没有 WebSocket 推送服务，跳过长连接；升级检查走启动/定时拉取 manifest。
+        if (OtaManager.isGitHubSource(prefs.getString(AppPrefs.KEY_SERVER_URL, OtaManager.DEFAULT_SERVER))) {
+            Log.d(TAG, "当前为 GitHub 更新源，实时推送不可用，依赖启动/定时检查")
+            return
+        }
         running = true
         OtaNotifier.ensureChannel(ctx)
         connect()

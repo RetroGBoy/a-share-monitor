@@ -8,6 +8,7 @@ import com.workbuddy.ashare.monitor.core.model.CompanyNotice
 import com.workbuddy.ashare.monitor.core.model.Holding
 import com.workbuddy.ashare.monitor.core.model.HoldingQuote
 import com.workbuddy.ashare.monitor.core.model.ImpactAnalysis
+import com.workbuddy.ashare.monitor.core.model.StrategyResult
 import com.workbuddy.ashare.monitor.core.ocr.OcrEngine
 import com.workbuddy.ashare.monitor.core.ocr.parseHoldingsFromText
 import com.workbuddy.ashare.monitor.data.repository.HoldingRepository
@@ -41,11 +42,15 @@ data class PortfolioUiState(
     val chainResults: List<ChainLink> = emptyList(),
     // 关联标签
     val holdingTags: Map<String, List<String>> = emptyMap(),
+    // 决策树后台：实时策略引擎输出（市场环境判定）
+    val strategy: StrategyResult? = null,
+    val strategyLoading: Boolean = false,
     val message: String? = null
 )
 
 class PortfolioViewModel : ViewModel() {
     private val repo: HoldingRepository = ServiceLocator.holdingRepository()
+    private val strategyUseCase = ServiceLocator.strategyUseCase()
 
     private val _ui = MutableStateFlow(PortfolioUiState(holdings = repo.loadHoldings()))
     val ui: StateFlow<PortfolioUiState> = _ui
@@ -53,6 +58,16 @@ class PortfolioViewModel : ViewModel() {
     init {
         refreshQuotes()
         refreshTags()
+        loadStrategy()
+    }
+
+    /** 决策树起点：拉取指数一手日线 → 策略引擎 → 市场环境/仓位结论（后台数据）。 */
+    fun loadStrategy() {
+        _ui.value = _ui.value.copy(strategyLoading = true)
+        viewModelScope.launch {
+            strategyUseCase().onSuccess { _ui.value = _ui.value.copy(strategy = it, strategyLoading = false) }
+                .onFailure { _ui.value = _ui.value.copy(strategyLoading = false) }
+        }
     }
 
     fun consumeMessage() { _ui.value = _ui.value.copy(message = null) }
@@ -168,4 +183,28 @@ class PortfolioViewModel : ViewModel() {
     private fun refreshTags() {
         _ui.value = _ui.value.copy(holdingTags = tagHoldings(repo.loadHoldings()))
     }
+}
+
+/** 持仓仪表盘汇总（纯计算，便于单测）。市值/盈亏只用已取到的一手行情，缺失项单列不计入。 */
+data class PortfolioSummary(
+    val marketValue: Double = 0.0,
+    val costValue: Double = 0.0,
+    val floatPnl: Double = 0.0,
+    val pnlPct: Double = 0.0,
+    val pricedCount: Int = 0,
+    val missingCount: Int = 0
+)
+
+fun summarize(holdings: List<Holding>, quotes: Map<String, HoldingQuote>): PortfolioSummary {
+    var mv = 0.0; var cv = 0.0; var priced = 0; var missing = 0
+    holdings.forEach { h ->
+        val q = quotes[h.code]
+        if (q != null && q.status == "ok") {
+            mv += q.price * h.qty
+            cv += h.cost * h.qty
+            priced++
+        } else missing++
+    }
+    val pnl = mv - cv
+    return PortfolioSummary(mv, cv, pnl, if (cv > 0) pnl / cv * 100.0 else 0.0, priced, missing)
 }

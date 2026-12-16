@@ -1,5 +1,9 @@
 package com.workbuddy.ashare.monitor.feature.calendar
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,13 +24,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.workbuddy.ashare.monitor.core.data.*
 import com.workbuddy.ashare.monitor.core.designsystem.*
+import com.workbuddy.ashare.monitor.domain.analysis.NodeCategory
 import com.workbuddy.ashare.monitor.domain.calc.currentWindow
 import com.workbuddy.ashare.monitor.domain.calc.calcRecurring
 import java.util.Calendar
 
-/** 财经日历：当前窗口 + 月份轴 + 季节窗口卡 + 确定性事件推算。 */
+/** 财经日历：权威节点 + 实时市场环境 + 季节窗口 + 确定性事件推算。 */
 @Composable
-fun CalendarScreen() {
+fun CalendarScreen(vm: CalendarViewModel) {
+    val calState by vm.ui.collectAsState()
     val now = remember { Calendar.getInstance() }
     val month = remember { now.get(Calendar.MONTH) + 1 }
     val year = remember { now.get(Calendar.YEAR) }
@@ -42,6 +48,9 @@ fun CalendarScreen() {
     var uncoveredMonth by remember { mutableStateOf<Int?>(null) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // ===== 权威节点日历（实时动态）=====
+        item { AuthorityCalendarSection(vm, calState) }
+
         // 当前窗口
         item {
             SectionCard(accent = FinColors.Gold) {
@@ -169,22 +178,108 @@ fun CalendarScreen() {
                 Spacer(Modifier.height(8.dp))
             }
         }
-        // 数据性质说明（放末尾，不挤占首屏）
-        item {
-            SectionCard(accent = FinColors.Blue) {
-                SectionTitle("本页数据性质", FinColors.Blue)
-                Spacer(Modifier.height(8.dp))
-                Text("• 季节窗口：基于原视频口播稿的规律归纳，属静态内容，非每日实时生成。",
-                    color = FinColors.Muted, fontSize = 11.5.sp, lineHeight = 16.sp)
-                Text("• 确定性事件：按公历/历法规则推算（如每月第三个周五），是确定性日历推算，非实时行情。",
-                    color = FinColors.Muted, fontSize = 11.5.sp, lineHeight = 16.sp)
-                Text("• 实时行情：仅「预警看板」从交易所一手源实时抓取；本页规律不随行情逐秒变化。",
-                    color = FinColors.Muted, fontSize = 11.5.sp, lineHeight = 16.sp)
-                Spacer(Modifier.height(6.dp))
-                Text("原稿未覆盖的月份（5–10月）明确标注、不做臆测。", color = FinColors.Gold, fontSize = 10.5.sp)
+        item { Text("权威节点=监管/交易所规则推算 · 行情=交易所一手 · 规律=静态归纳",
+            color = FinColors.Faint, fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp)) }
+    }
+}
+
+/** 权威节点日历区：实时市场环境 + 临近提醒 + 分类筛选 + 决策参考。 */
+@Composable
+private fun AuthorityCalendarSection(vm: CalendarViewModel, st: CalendarUiState) {
+    val cats = listOf(null, NodeCategory.POLICY, NodeCategory.MACRO, NodeCategory.INSTITUTION,
+        NodeCategory.EXCHANGE, NodeCategory.GLOBAL)
+    val catLabel = mapOf(
+        NodeCategory.POLICY to "政策会议", NodeCategory.MACRO to "经济金融数据",
+        NodeCategory.INSTITUTION to "机构业绩", NodeCategory.EXCHANGE to "交易所规则",
+        NodeCategory.GLOBAL to "海外宏观"
+    )
+    var expandedId by remember { mutableStateOf("") }
+
+    SectionCard(accent = FinColors.Gold) {
+        SectionTitle("权威节点日历", FinColors.Gold)
+        Spacer(Modifier.height(4.dp))
+        Text("监管/交易所规则推算 · 日期以官方公告为准", color = FinColors.Faint, fontSize = 10.sp)
+
+        // 实时市场环境条
+        if (st.market.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                .background(FinColors.Surface2).padding(10.dp)) {
+                st.market.take(3).forEach { idx ->
+                    val up = idx.change.startsWith("+")
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(idx.name, color = FinColors.Muted, fontSize = 10.sp)
+                        Text(idx.value, color = if (up) FinColors.Up else FinColors.Down, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(idx.change, color = if (up) FinColors.Up else FinColors.Down, fontSize = 10.sp)
+                    }
+                }
+            }
+            Text("${st.asOf} · 上交所一手", color = FinColors.Faint, fontSize = 9.sp, modifier = Modifier.padding(top = 3.dp))
+        }
+
+        // 临近提醒
+        if (st.upcoming.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text("临近节点", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            st.upcoming.take(3).forEach { n ->
+                Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Tag(catLabel[n.category] ?: "节点", nodeColor(n.category))
+                    Text("${n.title} · ${n.whenText}", color = FinColors.Text, fontSize = 11.sp, lineHeight = 15.sp,
+                        modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
+        // 分类筛选
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            cats.forEach { c ->
+                val label = c?.let { catLabel[it] } ?: "全部"
+                val active = st.filter == c
+                Text(label, color = if (active) FinColors.Gold else FinColors.Muted, fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(7.dp))
+                        .background(if (active) FinColors.Gold.copy(alpha = 0.16f) else FinColors.Surface2)
+                        .border(1.dp, if (active) FinColors.Gold else FinColors.Line, RoundedCornerShape(7.dp))
+                        .clickable { vm.setFilter(c) }.padding(horizontal = 9.dp, vertical = 5.dp))
+            }
+        }
+
+        // 节点列表
+        val visible = vm.visibleNodes()
+        Spacer(Modifier.height(8.dp))
+        visible.take(10).forEach { n ->
+            val open = expandedId == n.id
+            Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                .clip(RoundedCornerShape(8.dp)).background(FinColors.Surface2)
+                .clickable { expandedId = if (open) "" else n.id }.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("${n.title}  ${n.whenText}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f))
+                    Text(if (open) "▾" else "▸", color = nodeColor(n.category), fontSize = 12.sp)
+                }
+                AnimatedVisibility(visible = open,
+                    enter = expandVertically(tween(250)) + fadeIn(tween(250))) {
+                    Column {
+                        Spacer(Modifier.height(6.dp))
+                        InfoRow("权威来源", n.authority, valueColor = nodeColor(n.category))
+                        InfoRow("推算依据", n.basis)
+                        Text("影响：${n.direction}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                        Text("关注：${n.watch}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                        Text("决策参考：${n.decision}", color = FinColors.Gold, fontSize = 10.5.sp, lineHeight = 15.sp)
+                    }
+                }
             }
         }
     }
+}
+
+private fun nodeColor(c: NodeCategory): Color = when (c) {
+    NodeCategory.POLICY -> FinColors.Up
+    NodeCategory.MACRO -> FinColors.Blue
+    NodeCategory.INSTITUTION -> FinColors.Purple
+    NodeCategory.EXCHANGE -> FinColors.Gold
+    NodeCategory.GLOBAL -> FinColors.Orange
 }
 
 private fun pillColor(c: String): Color = when (c) {

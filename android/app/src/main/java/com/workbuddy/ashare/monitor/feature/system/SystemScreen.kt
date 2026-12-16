@@ -107,10 +107,7 @@ fun SystemScreen(vm: SystemViewModel) {
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("开启后服务端发布新版本即时推送；关闭则仅依赖启动检查与每 6 小时定时兜底。",
-                    color = FinColors.Faint, fontSize = 10.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("服务器地址：模拟器 http://10.0.2.2:8899，真机填电脑局域网 IP 或公网域名。",
+                Text("默认从 GitHub 检查更新；实时推送需自建服务并填写其地址。",
                     color = FinColors.Faint, fontSize = 10.sp)
             }
         }

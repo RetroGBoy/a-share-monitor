@@ -13,8 +13,22 @@ import com.workbuddy.ashare.monitor.core.util.Format
  *  - 解析结果带 source=ocr，界面仍允许用户逐条校正后入库，绝不盲目信任 OCR。
  */
 
-/** A 股合法代码前缀（沪主板60/科创68/深主板00/创业30/北交8或4/B股90/20）。 */
-private val VALID_PREFIXES = listOf("60", "68", "00", "30", "83", "87", "43", "92", "90", "20")
+/**
+ * 合法证券代码前缀（股票 + 场内基金）：
+ *  股票：沪主板60/科创68/深主板00/创业30/北交83|87|43/B股90|20
+ *  场内基金：沪ETF 50|51|56|58 / 深ETF|LOF 15|16
+ */
+private val VALID_PREFIXES = listOf(
+    "60", "68", "00", "30", "83", "87", "43", "92", "90", "20",
+    "50", "51", "56", "58", "15", "16"
+)
+
+/** 场内基金代码前缀（用于分类与行情路由）。 */
+private val FUND_PREFIXES = listOf("50", "51", "56", "58", "15", "16")
+
+/** 判定为场内基金代码。 */
+fun isFundCode(code: String): Boolean =
+    code.length == 6 && FUND_PREFIXES.any { code.startsWith(it) }
 
 private val CODE_RE = Regex("""(?<!\d)(\d{6})(?!\d)""")
 private val CN_RE = Regex("""[\u4e00-\u9fa5]{2,8}""")

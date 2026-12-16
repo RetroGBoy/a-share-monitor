@@ -1,39 +1,53 @@
 package com.workbuddy.ashare.monitor.feature.portfolio
 
+import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import com.workbuddy.ashare.monitor.core.designsystem.*
 import com.workbuddy.ashare.monitor.core.model.ChainLink
 import com.workbuddy.ashare.monitor.core.model.Holding
 import com.workbuddy.ashare.monitor.core.model.HoldingQuote
 import com.workbuddy.ashare.monitor.core.model.ImpactAnalysis
+import com.workbuddy.ashare.monitor.core.model.StrategyResult
 import com.workbuddy.ashare.monitor.domain.analysis.POLICY_RULES
-import com.workbuddy.ashare.monitor.feature.portfolio.PortfolioViewModel
+import java.io.File
 
-/** 首页「持仓体检」：截图识别导入 + 一手行情 + 重大变动 + 影响分析 + 产业链关键环节。 */
+/**
+ * 持仓体检 —— 投资行情仪表盘 + 决策树。
+ * 视觉重心：顶部仪表盘（市值/盈亏/持仓）→ 决策树（市场环境→仓位→风格）→ 数据明细。
+ * 数据分层：行情/公告为实时一手；政策影响/产业链/策略为后台规则推演，均标注核查。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PortfolioScreen(vm: PortfolioViewModel) {
@@ -47,289 +61,320 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
         cursorColor = FinColors.Gold
     )
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            try {
-                val bmp = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                if (bmp != null) vm.recognize(bmp) else vm.consumeMessage()
-            } catch (e: Exception) {
-                // 识别失败状态由 ViewModel 处理；此处仅忽略读取异常
-            }
-        }
+        if (uri != null) decodeImage(context, uri)?.let { vm.recognize(it) }
+    }
+    val cameraUri = remember {
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(context.cacheDir, "ocr_capture.jpg"))
+    }
+    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) decodePhoto(context.cacheDir, "ocr_capture.jpg")?.let { vm.recognize(it) }
     }
 
     LaunchedEffect(st.message) {
-        if (st.message != null) {
-            kotlinx.coroutines.delay(4500)
-            vm.consumeMessage()
-        }
+        if (st.message != null) { kotlinx.coroutines.delay(4000); vm.consumeMessage() }
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
-        // 顶部说明
+        // 仪表盘（视觉重心）
+        item { Dashboard(summarize(st.holdings, st.quotes), st.strategy, st.strategyLoading) }
+
+        // 决策树
         item {
-            SectionCard(accent = FinColors.Gold) {
-                SectionTitle("持仓体检 · 首页", FinColors.Gold)
-                Spacer(Modifier.height(8.dp))
-                Text("支持券商持仓截图 OCR 识别导入；行情与公告取自交易所/法定披露一手源，拿不到即标注缺失、绝不填二手数据。政策/事件影响与产业链筛选为结构化规则推演，需以官方原文核查。",
-                    color = FinColors.Muted, fontSize = 11.5.sp, lineHeight = 16.sp)
-                Text("A股红涨绿跌 · 仅供学习参考，不构成投资建议", color = FinColors.Faint, fontSize = 10.sp)
-            }
+            val showTree = st.strategy != null
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showTree,
+                enter = fadeIn(tween(380)) + expandVertically(tween(380))
+            ) { st.strategy?.let { DecisionTree(it) } }
         }
 
-        // OCR 导入
+        // ① 导入
         item {
             SectionCard(accent = FinColors.Blue) {
-                SectionTitle("① 截图识别导入持仓", FinColors.Blue)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PrimaryButton("选择持仓截图", { pickImage.launch("image/*") },
-                        enabled = !st.ocrRunning)
-                    GhostButton("手动添加", { vm.addManual(Holding(code = "600519", name = "示例茅台", qty = 100.0, cost = 1500.0, source = "manual")) })
+                SectionTitle("导入持仓", FinColors.Blue)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrimaryButton("拍照识别", { takePhoto.launch(cameraUri) }, enabled = !st.ocrRunning)
+                    GhostButton("相册", { pickImage.launch("image/*") })
+                    GhostButton("手动", { vm.addManual(Holding(code = "510300", name = "300ETF", qty = 1000.0, cost = 3.9, source = "manual")) })
                 }
                 if (st.ocrRunning) {
                     Spacer(Modifier.height(10.dp))
-                    Text("正在离线识别截图文字…", color = FinColors.Gold, fontSize = 12.sp)
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = FinColors.Gold, trackColor = FinColors.Surface3)
                 }
-                if (st.ocrRawText.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text("识别原文（可核对）：", color = FinColors.Faint, fontSize = 10.sp)
-                    Text(st.ocrRawText.take(280), color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = st.candidates.isNotEmpty(),
+                    enter = fadeIn(tween(300)) + expandVertically(tween(300))
+                ) {
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("识别到 ${st.candidates.size} 只 · 请核对", color = FinColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("股票 / 基金", color = FinColors.Faint, fontSize = 10.sp)
+                        }
+                        st.candidates.forEachIndexed { idx, h ->
+                            Spacer(Modifier.height(8.dp))
+                            CandidateEditor(h, idx, vm, tfColors)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        PrimaryButton("确认导入", { vm.confirmCandidates() }, modifier = Modifier.fillMaxWidth())
+                    }
                 }
-                st.candidates.forEachIndexed { idx, h ->
-                    Spacer(Modifier.height(8.dp))
-                    CandidateEditor(h, idx, vm)
-                }
-                if (st.candidates.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    PrimaryButton("确认导入 ${st.candidates.size} 只", { vm.confirmCandidates() },
-                        modifier = Modifier.fillMaxWidth())
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("OCR 仅做文字识别，代码/数量/成本请逐条核对；识别模型随包离线运行，截图不上传网络。",
-                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
             }
         }
 
-        // 持仓 + 一手行情
+        // ② 持仓行情
         item {
             SectionCard(accent = FinColors.Up) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("② 持仓实时行情", FinColors.Up)
-                    GhostButton(if (st.quotesLoading) "刷新中" else "刷新行情", { vm.refreshQuotes() })
+                    SectionTitle("持仓行情", FinColors.Up)
+                    GhostButton(if (st.quotesLoading) "…" else "刷新", { vm.refreshQuotes() })
                 }
-                Spacer(Modifier.height(8.dp))
-                if (st.holdings.isEmpty()) {
-                    EmptyHint("暂无持仓，请先通过截图识别或手动添加")
-                } else {
-                    st.holdings.forEach { h -> HoldingRow(h, st.quotes[h.code], st.holdingTags[h.code].orEmpty(), vm) }
-                }
+                Spacer(Modifier.height(6.dp))
+                if (st.holdings.isEmpty()) EmptyHint("拍照或选择持仓截图开始")
+                else st.holdings.forEach { h -> HoldingRow(h, st.quotes[h.code], vm) }
             }
         }
 
-        // 重大变动
+        // ③ 重大变动
         item {
             SectionCard(accent = FinColors.Orange) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("③ 即将到来 / 重大变动", FinColors.Orange)
-                    GhostButton(if (st.noticesLoading) "拉取中" else "拉取公告", { vm.loadNotices() })
+                    SectionTitle("重大变动", FinColors.Orange)
+                    GhostButton(if (st.noticesLoading) "…" else "拉取", { vm.loadNotices() })
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("来源：巨潮资讯法定披露平台（近 90 天一手公告标题）。方向提示为结构化归类，需点开原文核查金额与占比。",
-                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
-                if (st.notices.isEmpty()) {
-                    Spacer(Modifier.height(6.dp))
-                    EmptyHint("点击「拉取公告」查看持仓个股法定披露事项")
-                } else {
-                    st.holdings.forEach { h ->
-                        val list = st.notices[h.code].orEmpty()
-                        if (list.isNotEmpty()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text("${h.name.ifEmpty { h.code }}（${h.code}）", color = FinColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            list.take(5).forEach { n ->
-                                Spacer(Modifier.height(5.dp))
-                                Row(Modifier.fillMaxWidth()) {
-                                    Tag(n.category, FinColors.Blue)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("${n.time} ${n.title}", color = FinColors.Text, fontSize = 11.sp, lineHeight = 15.sp,
-                                        modifier = Modifier.weight(1f))
-                                }
-                                Text(n.impactHint(), color = FinColors.Muted, fontSize = 10.sp,
-                                    modifier = Modifier.padding(start = 4.dp))
-                            }
+                if (st.notices.isEmpty()) EmptyHint("巨潮法定披露 · 拉取近 90 天公告")
+                else st.holdings.forEach { h ->
+                    st.notices[h.code].orEmpty().take(4).forEach { n ->
+                        Spacer(Modifier.height(7.dp))
+                        Row(Modifier.fillMaxWidth()) {
+                            Tag(n.category, FinColors.Blue)
+                            Spacer(Modifier.width(6.dp))
+                            Text("${n.time} ${n.title}", color = FinColors.Text, fontSize = 11.sp, lineHeight = 15.sp,
+                                modifier = Modifier.weight(1f))
                         }
                     }
                 }
             }
         }
 
-        // 政策/事件影响分析
+        // ④ 政策影响 + 操作策略
         item {
             SectionCard(accent = FinColors.Purple) {
-                SectionTitle("④ 政策 / 事件影响与操作策略", FinColors.Purple)
-                Spacer(Modifier.height(8.dp))
-                Text("选择或输入事件关键词，系统按规则库推演对每只持仓的传导、关联项、正反面与操作策略。结论均为条件句，非实时新闻抓取。",
-                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
-                Spacer(Modifier.height(8.dp))
+                SectionTitle("政策 / 事件影响与策略", FinColors.Purple)
+                Spacer(Modifier.height(9.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    POLICY_RULES.forEach { r ->
-                        Text(r.name, color = if (st.policyInput == r.name) FinColors.Gold else FinColors.Muted,
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(7.dp))
-                                .background(if (st.policyInput == r.name) FinColors.Gold.copy(alpha = 0.16f) else FinColors.Surface2)
-                                .border(1.dp, if (st.policyInput == r.name) FinColors.Gold else FinColors.Line, RoundedCornerShape(7.dp))
-                                .clickable { vm.setPolicyInput(r.name) }.padding(horizontal = 10.dp, vertical = 6.dp))
-                    }
+                    POLICY_RULES.forEach { r -> Chip(r.name, st.policyInput == r.name) { vm.setPolicyInput(r.name) } }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(9.dp))
                 OutlinedTextField(value = st.policyInput, onValueChange = vm::setPolicyInput,
-                    label = { Text("事件关键词 / 一手原文摘要", fontSize = 11.sp) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(), colors = tfColors)
+                    label = { Text("事件关键词", fontSize = 11.sp) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), colors = tfColors)
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton("生成持仓影响分析", { vm.runImpact() }, modifier = Modifier.fillMaxWidth())
-                st.analyses.forEach { a ->
-                    Spacer(Modifier.height(12.dp))
-                    ImpactCard(a)
-                }
+                PrimaryButton("生成影响分析", { vm.runImpact() }, modifier = Modifier.fillMaxWidth())
+                st.analyses.forEach { a -> Spacer(Modifier.height(12.dp)); ImpactCard(a) }
             }
         }
 
-        // 产业链筛选
+        // ⑤ 产业链关键环节
         item {
             SectionCard(accent = FinColors.Down) {
-                SectionTitle("⑤ 产业链关键环节筛选", FinColors.Down)
-                Spacer(Modifier.height(8.dp))
-                Text("按关键环节维度筛选：卡脖子（替代空间）、利润池（议价与毛利）、资源占位（稀缺定价）、国产替代、景气传导。环节为静态样本库，验证指标列于每项。",
-                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
-                Spacer(Modifier.height(8.dp))
-                val lenses = listOf("全部", "卡脖子", "利润池", "资源占位", "国产替代", "景气传导")
+                SectionTitle("产业链关键环节", FinColors.Down)
+                Spacer(Modifier.height(9.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    lenses.forEach { l ->
-                        Tag(l, if (st.chainLens == l) FinColors.Gold else FinColors.Faint,
-                            modifier = Modifier.clickable { vm.setChainLens(l) })
+                    listOf("全部", "卡脖子", "利润池", "资源占位", "国产替代", "景气传导").forEach { l ->
+                        Chip(l, st.chainLens == l) { vm.setChainLens(l) }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(9.dp))
                 OutlinedTextField(value = st.chainKeyword, onValueChange = vm::setChainKeyword,
-                    label = { Text("按产业链/环节名过滤（如：半导体、光模块）", fontSize = 11.sp) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(), colors = tfColors)
+                    label = { Text("过滤：产业链 / 环节名", fontSize = 11.sp) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), colors = tfColors)
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton("筛选关键环节", { vm.runChainScreen() }, modifier = Modifier.fillMaxWidth())
-                st.chainResults.take(12).forEach { link -> ChainRow(link) }
+                st.chainResults.take(12).forEach { ChainRow(it) }
                 if (st.holdingTags.values.any { it.isNotEmpty() }) {
                     Spacer(Modifier.height(10.dp))
-                    Text("持仓可能关联环节（按名称静态匹配，需人工确认）：", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("持仓关联环节（静态匹配 · 需确认）", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     st.holdingTags.filter { it.value.isNotEmpty() }.forEach { (code, tags) ->
-                        Text("$code：${tags.joinToString("；")}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                        Text("$code ${tags.joinToString("；")}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
                     }
                 }
             }
         }
 
-        item {
-            Text("数据分层：行情/公告=实时一手；政策影响/产业链=结构化规则推演。缺失项一律标注，不以媒体转述或历史论断替代。",
-                color = FinColors.Faint, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+        item { Text("行情/公告=一手 · 分析/产业链/策略=规则推演，需以官方原文核查",
+            color = FinColors.Faint, fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp)) }
+    }
+}
+
+private fun decodeImage(context: Context, uri: Uri): Bitmap? = try {
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+} catch (e: Exception) { null }
+
+private fun decodePhoto(cacheDir: File, name: String): Bitmap? = try {
+    BitmapFactory.decodeFile(File(cacheDir, name).absolutePath)
+} catch (e: Exception) { null }
+
+/** 仪表盘：市值 / 浮动盈亏 / 持仓数，渐变高亮卡。 */
+@Composable
+private fun Dashboard(s: PortfolioSummary, strategy: StrategyResult?, loading: Boolean) {
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(FinColors.Surface2, FinColors.Surface)))
+            .border(1.dp, FinColors.Gold.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .padding(18.dp)
+    ) {
+        Column {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("持仓仪表盘", color = FinColors.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Tag("A股 红涨绿跌", FinColors.Faint)
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                DashMetric("参考市值", if (s.pricedCount > 0) "¥${fmt(s.marketValue)}" else "—", FinColors.Text)
+                DashMetric("浮动盈亏", if (s.pricedCount > 0) "${if (s.floatPnl >= 0) "+" else ""}${fmt(s.floatPnl)}" else "—",
+                    if (s.floatPnl >= 0) FinColors.Up else FinColors.Down)
+                DashMetric("已更新/缺失", "${s.pricedCount}/${s.missingCount}", FinColors.Blue)
+            }
+            if (strategy != null) {
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(FinColors.Bg.copy(alpha = 0.6f)).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(strategy.state, color = FinColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("${strategy.score}分", color = scoreColor(strategy.score), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            } else if (loading) {
+                Spacer(Modifier.height(12.dp))
+                Text("正在分析市场环境…", color = FinColors.Faint, fontSize = 11.sp)
+            }
         }
     }
+}
+
+@Composable
+private fun DashMetric(label: String, value: String, color: Color) {
+    val c by animateColorAsState(color, tween(400))
+    Column {
+        Text(label, color = FinColors.Muted, fontSize = 11.sp)
+        Spacer(Modifier.height(3.dp))
+        Text(value, color = c, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+private fun scoreColor(score: Int): Color = when {
+    score >= 70 -> FinColors.Up
+    score >= 45 -> FinColors.Gold
+    else -> FinColors.Down
+}
+
+private fun fmt(v: Double): String = String.format(java.util.Locale.CHINA, "%,.0f", v)
+
+/** 决策树：市场环境 → 仓位 → 风格，逐层收敛。 */
+@Composable
+private fun DecisionTree(r: StrategyResult) {
+    SectionCard(accent = FinColors.Gold) {
+        SectionTitle("决策树", FinColors.Gold)
+        Spacer(Modifier.height(10.dp))
+        TreeStep("1", "市场环境", "${r.state} · ${r.score}分", FinColors.Gold)
+        TreeLink()
+        TreeStep("2", "仓位建议", r.pos.range, scoreColor(r.score))
+        TreeLink()
+        TreeStep("3", "风格偏向", r.style, FinColors.Blue)
+        if (r.actions.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text("行动要点", color = FinColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            r.actions.take(3).forEach { Text("· $it", color = FinColors.Text, fontSize = 11.sp, lineHeight = 16.sp) }
+        }
+    }
+}
+
+@Composable
+private fun TreeStep(n: String, label: String, value: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Text(n, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(label, color = FinColors.Muted, fontSize = 12.sp, modifier = Modifier.width(60.dp))
+        Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun TreeLink() { Spacer(Modifier.height(6.dp)) }
+
+@Composable
+private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
+    Text(label, color = if (active) FinColors.Gold else FinColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(7.dp))
+            .background(if (active) FinColors.Gold.copy(alpha = 0.16f) else FinColors.Surface2)
+            .border(1.dp, if (active) FinColors.Gold else FinColors.Line, RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CandidateEditor(h: Holding, idx: Int, vm: PortfolioViewModel) {
-    val tfColors = TextFieldDefaults.colors(
-        focusedContainerColor = FinColors.Surface2, unfocusedContainerColor = FinColors.Surface2,
-        focusedTextColor = FinColors.Text, unfocusedTextColor = FinColors.Text,
-        focusedLabelColor = FinColors.Gold, unfocusedLabelColor = FinColors.Muted,
-        focusedIndicatorColor = FinColors.Gold, unfocusedIndicatorColor = FinColors.Line)
+private fun CandidateEditor(h: Holding, idx: Int, vm: PortfolioViewModel, tf: TextFieldColors) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(FinColors.Surface2).padding(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(value = h.code, onValueChange = { vm.updateCandidate(idx, h.copy(code = it)) },
-                label = { Text("代码", fontSize = 10.sp) }, singleLine = true, modifier = Modifier.weight(1f), colors = tfColors)
+                label = { Text("代码", fontSize = 10.sp) }, modifier = Modifier.weight(1f), singleLine = true, colors = tf)
             OutlinedTextField(value = h.name, onValueChange = { vm.updateCandidate(idx, h.copy(name = it)) },
-                label = { Text("名称", fontSize = 10.sp) }, singleLine = true, modifier = Modifier.weight(1.2f), colors = tfColors)
-            IconButton(onClick = { vm.removeCandidate(idx) }) {
-                Icon(Icons.Filled.Delete, contentDescription = "删除候选", tint = FinColors.Up)
-            }
+                label = { Text("名称", fontSize = 10.sp) }, modifier = Modifier.weight(1.1f), singleLine = true, colors = tf)
         }
         Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(value = if (h.qty == 0.0) "" else h.qty.toString(),
                 onValueChange = { vm.updateCandidate(idx, h.copy(qty = it.toDoubleOrNull() ?: 0.0)) },
-                label = { Text("数量", fontSize = 10.sp) }, singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f), colors = tfColors)
+                label = { Text("数量", fontSize = 10.sp) }, modifier = Modifier.weight(1f), singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), colors = tf)
             OutlinedTextField(value = if (h.cost == 0.0) "" else h.cost.toString(),
                 onValueChange = { vm.updateCandidate(idx, h.copy(cost = it.toDoubleOrNull() ?: 0.0)) },
-                label = { Text("成本", fontSize = 10.sp) }, singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f), colors = tfColors)
+                label = { Text("成本", fontSize = 10.sp) }, modifier = Modifier.weight(1f), singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), colors = tf)
         }
     }
 }
 
 @Composable
-private fun HoldingRow(h: Holding, q: HoldingQuote?, tags: List<String>, vm: PortfolioViewModel) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(FinColors.Surface2)
-        .padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${h.name.ifEmpty { q?.name.orEmpty() }}", color = FinColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Tag(h.code, FinColors.Blue)
+private fun HoldingRow(h: Holding, q: HoldingQuote?, vm: PortfolioViewModel) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("${h.name.ifEmpty { h.code }} ${h.code}", color = FinColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            val sub = when {
+                q?.status == "ok" -> "现价 ${String.format(java.util.Locale.CHINA, "%.3f", q.price)} · ${String.format(java.util.Locale.CHINA, "%+.2f%%", q.changePct)}"
+                q?.status == "missing" -> q.note
+                else -> "行情加载中"
             }
-            IconButton(onClick = { vm.removeHolding(h.code) }) {
-                Icon(Icons.Filled.Close, contentDescription = "移除", tint = FinColors.Faint, modifier = Modifier.size(18.dp))
+            val subColor = when {
+                q?.status == "ok" -> if (q.isUp) FinColors.Up else FinColors.Down
+                q?.status == "missing" -> FinColors.Faint
+                else -> FinColors.Muted
             }
+            Text(sub, color = subColor, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 2)
         }
-        Spacer(Modifier.height(4.dp))
-        when {
-            q == null -> Text("行情加载中…", color = FinColors.Faint, fontSize = 11.sp)
-            q.status == "ok" -> {
-                val c = if (q.isUp) FinColors.Up else FinColors.Down
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("现价 ${String.format(java.util.Locale.CHINA, "%.2f", q.price)}", color = c, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text("涨跌 ${com.workbuddy.ashare.monitor.core.util.Format.signed(q.changePct)}%", color = c, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-                Text("成本 ${String.format(java.util.Locale.CHINA, "%.2f", h.cost)} · 数量 ${h.qty.toInt()} · ${q.source} ${q.asOf}",
-                    color = FinColors.Faint, fontSize = 10.sp)
-            }
-            else -> {
-                Tag("一手数据缺失", FinColors.Orange)
-                Spacer(Modifier.height(4.dp))
-                Text(q.note, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 14.sp)
-            }
-        }
-        if (tags.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Text("关联环节：${tags.joinToString("；")}", color = FinColors.Faint, fontSize = 10.sp)
+        IconButton(onClick = { vm.removeHolding(h.code) }) {
+            Icon(Icons.Filled.Close, contentDescription = "移除", tint = FinColors.Faint, modifier = Modifier.size(18.dp))
         }
     }
 }
 
 @Composable
 private fun ImpactCard(a: ImpactAnalysis) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(FinColors.Surface2).padding(12.dp)) {
-        Text("${a.holdingName} × ${a.policyName}", color = FinColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(4.dp))
-        val dirColor = if (a.direction.contains("正面")) FinColors.Up else if (a.direction.contains("负面")) FinColors.Down else FinColors.Gold
-        Tag(a.direction, dirColor)
-        Spacer(Modifier.height(8.dp))
-        if (a.relatedTags.isNotEmpty()) Text("关联项：${a.relatedTags.joinToString("、")}", color = FinColors.Gold, fontSize = 11.sp)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(FinColors.Surface2).padding(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("${a.holdingName} · ${a.policyName}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            val c = if (a.direction.contains("正面")) FinColors.Up else if (a.direction.contains("负面")) FinColors.Down else FinColors.Gold
+            Tag(a.direction, c)
+        }
+        Spacer(Modifier.height(7.dp))
+        Text("传导 ${a.paths.joinToString("→")}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
         Spacer(Modifier.height(6.dp))
-        Text("传导链：${a.paths.joinToString(" → ")}", color = FinColors.Muted, fontSize = 11.sp, lineHeight = 15.sp)
-        if (a.positiveNotes.isNotEmpty()) Text("正面方向：${a.positiveNotes.joinToString("、")}", color = FinColors.Up, fontSize = 11.sp, lineHeight = 15.sp)
-        if (a.negativeNotes.isNotEmpty()) Text("负面方向：${a.negativeNotes.joinToString("、")}", color = FinColors.Down, fontSize = 11.sp, lineHeight = 15.sp)
-        Spacer(Modifier.height(6.dp))
-        Text("短期：${a.shortTerm}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
-        Text("中长期：${a.longTerm}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
-        Text("预期差：${a.expectationGap}", color = FinColors.Orange, fontSize = 10.5.sp, lineHeight = 15.sp)
-        Spacer(Modifier.height(6.dp))
-        Text("操作策略：${a.strategy}", color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)
-        Spacer(Modifier.height(6.dp))
-        Text(a.basis, color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        Text("策略 ${a.strategy}", color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)
     }
 }
 
@@ -337,12 +382,11 @@ private fun ImpactCard(a: ImpactAnalysis) {
 private fun ChainRow(link: ChainLink) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${link.chain} · ${link.link}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("${link.chain}·${link.link}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Tag(link.lens, when (link.lens) {
                 "卡脖子" -> FinColors.Up; "利润池" -> FinColors.Gold; "资源占位" -> FinColors.Blue; else -> FinColors.Purple
             })
         }
-        Text("为何关键：${link.whyKey}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
-        Text("验证指标：${link.verify}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+        Text(link.whyKey, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
     }
 }

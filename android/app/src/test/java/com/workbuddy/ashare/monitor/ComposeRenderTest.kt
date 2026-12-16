@@ -8,6 +8,8 @@ import com.workbuddy.ashare.monitor.core.data.str
 import com.workbuddy.ashare.monitor.core.designsystem.FinTheme
 import com.workbuddy.ashare.monitor.di.ServiceLocator
 import com.workbuddy.ashare.monitor.feature.calendar.CalendarScreen
+import com.workbuddy.ashare.monitor.feature.calendar.CalendarViewModel
+import com.workbuddy.ashare.monitor.domain.analysis.NodeCategory
 import com.workbuddy.ashare.monitor.feature.rules.RulesScreen
 import com.workbuddy.ashare.monitor.feature.signals.SignalsScreen
 import com.workbuddy.ashare.monitor.feature.map.MapScreen
@@ -48,13 +50,14 @@ class ComposeRenderTest {
         compose.setContent { FinTheme { body() } }
     }
 
-    @Test fun `calendar renders windows and axis`() {
-        set { CalendarScreen() }
-        compose.onNodeWithText("当前季节窗口").assertIsDisplayed()
-        compose.onNodeWithText("年度窗口轴").assertIsDisplayed()
-        compose.onNodeWithText("确定性事件日历 · 日期推算").assertIsDisplayed()
-        // 7 个季节窗口标题至少渲染出第一个
-        compose.onNodeWithText("机构算年终账", substring = true).assertExists()
+    @Test fun `calendar renders authority nodes and axis`() {
+        val vm = CalendarViewModel()
+        set { CalendarScreen(vm) }
+        compose.onNodeWithText("权威节点日历").assertExists()
+        // 权威节点引擎生成充分节点并覆盖五类
+        assert(vm.ui.value.allNodes.size >= 30) { "权威节点应≥30，实际 ${vm.ui.value.allNodes.size}" }
+        vm.setFilter(NodeCategory.POLICY)
+        assert(vm.visibleNodes().all { it.category == NodeCategory.POLICY })
     }
 
     @Test fun `rules renders`() {
@@ -128,9 +131,9 @@ class ComposeRenderTest {
     @Test fun `portfolio renders all five sections`() {
         val vm = PortfolioViewModel()
         set { PortfolioScreen(vm) }
-        // 五个功能区块首屏可见
-        compose.onNodeWithText("① 截图识别导入持仓").assertExists()
-        compose.onNodeWithText("持仓体检 · 首页").assertExists()
+        // 仪表盘与决策入口首屏可见
+        compose.onNodeWithText("持仓仪表盘").assertExists()
+        compose.onNodeWithText("导入持仓").assertExists()
         // ViewModel 逻辑：产业链 lens 切换即时生效
         assert(vm.ui.value.chainLens == "全部")
         vm.setChainLens("卡脖子")

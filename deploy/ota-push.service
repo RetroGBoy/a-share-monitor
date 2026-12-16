@@ -1,0 +1,43 @@
+[Unit]
+Description=A股全景监测 · OTA 推送服务 (WebSocket)
+Documentation=https://github.com/RetroGBoy/a-share-monitor
+After=network-online.target
+Wants=network-online.target
+# 崩溃重启频率限制：5 分钟内最多 5 次，避免疯狂重启
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=ota
+Group=ota
+WorkingDirectory=/opt/a-share-monitor/ota-server
+# 用专用虚拟环境，避免污染系统 Python
+Environment=PATH=/opt/a-share-monitor/venv/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/a-share-monitor/venv/bin/python3 push_server.py --host 0.0.0.0 --port 8899
+ExecReload=/bin/kill -HUP $MAINPID
+
+# 崩溃自动重启：5 秒后拉起（频率限制在 [Unit] 段）
+Restart=on-failure
+RestartSec=5
+
+# 日志进 journald，可用 journalctl -u ota-push -f 查看
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ota-push
+
+# ===== 安全加固 =====
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+# 唯一需要写入的目录（publish.py 会改 manifest.json）
+ReadWritePaths=/opt/a-share-monitor/ota-server
+
+[Install]
+WantedBy=multi-user.target

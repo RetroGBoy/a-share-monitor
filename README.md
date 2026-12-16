@@ -1,5 +1,9 @@
 # A股全景监测 · 原生 Android 版
 
+> **仓库**：https://github.com/RetroGBoy/a-share-monitor
+> **APK 下载**：https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.2-native-push/A-share-monitor-v3.2.apk
+> **当前版本**：v3.2-native-push（versionCode=5）
+
 纯原生 Kotlin + Jetpack Compose（Material 3）实现的财经监测 APK，**无 WebView、无 Capacitor**。覆盖 13 大模块：实时行情、预警、财经日历、个股体检、政策归因、板块/产业筛选、策略引擎、康波周期、系统中心等。
 
 ## 数据原则
@@ -77,14 +81,17 @@ pip install aiohttp
 nohup python3 push_server.py --host 0.0.0.0 --port 8899 > push.log 2>&1 &
 ```
 
-**2. APK 放 GitHub Releases**
+**2. APK 放 GitHub Releases（本仓库已完成）**
 
-把 `releases/A股全景监测_原生版.apk` 上传为一个 Release（tag 如 `v3.2-native-push`），拿到直链，形如：
-`https://github.com/<owner>/<repo>/releases/download/v3.2-native-push/A股全景监测_原生版.apk`
+APK 已上传为 Release `v3.2-native-push`，公开直链：
+`https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.2-native-push/A-share-monitor-v3.2.apk`
 
-**3. 修正清单**
+> ⚠️ 仓库必须设为 **public**——私有仓库的 Release 直链会返回 404，App 无法匿名下载更新。
+> 发新版时：上传新 APK 到新 Release，再用 `publish.py` 更新清单并广播。
 
-把 `ota-server/manifest.json` 的 `apkUrl` 改成上面的真实直链（`OWNER/REPO` 是占位符，必须替换）。
+**3. 修正清单（本仓库已完成）**
+
+`ota-server/manifest.json` 的 `apkUrl` 已指向上述真实直链，`apkMd5`/`apkSize` 与新 APK 对齐。
 
 **4. App 端设置**
 

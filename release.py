@@ -160,7 +160,8 @@ def main():
 
     run(["git", "add", "android/app/build.gradle", "ota-server/manifest.json"], cwd=ROOT)
     run(["git", "commit", "-m", f"release: v{args.version} (code={new_code})"], cwd=ROOT)
-    run(["git", "push", "origin", "main"], cwd=ROOT)
+    # 用 HEAD:main 兼容本地任意分支名（如 master），始终推到远端 main
+    run(["git", "push", "origin", "HEAD:main"], cwd=ROOT)
     print("[OK] 已推送")
 
     if args.push_server:

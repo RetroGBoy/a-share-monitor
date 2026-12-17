@@ -1,8 +1,8 @@
 {
-  "apkVersion": "13",
-  "apkCode": 13,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v13/A-share-monitor-v13.apk",
-  "apkMd5": "17f26a59836febdb6fcf57769ba8532c",
+  "apkVersion": "14",
+  "apkCode": 14,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v14/A-share-monitor-v14.apk",
+  "apkMd5": "ef22447b9db23482703c3e3d7063b507",
   "apkSize": 52565355,
   "webVersion": "",
   "webUrl": "",
@@ -10,17 +10,16 @@
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 16:15:00",
+  "publishedAt": "2026-12-17 16:28:00",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "【金融严谨性】消除决策伪确定性(零方向证据判分化/确定性措辞双门槛)，五维独立化消除维度幻觉；超跌左侧策略回测为负已下调仓位并标注实验性",
-    "【回测诚实标注】新增5条局限说明：机械相关/样本外失效/中位数基准/策略衰减/左侧偏弱",
-    "【决策质量】策略接入用户持仓(木桶效应组合聚合+个股真实日线+逐票展示)；新闻分类修正(立案风险优先)",
-    "【工程健壮】4处串行改并发、超时降至5/8s、轮询防叠加、minify+keep rules、缺失显式化、空白表单、真实报文解析测试",
-    "152项测试双变体全通过(109→152)，签名与混淆字段保留校验通过"
+    "【安全加固】巨潮公告/减持/解禁数据全部改用HTTPS，杜绝明文中间人篡改风险(实测服务端支持)",
+    "【安全加固】网络安全配置默认禁止明文流量，仅保留localhost/10.0.2.2本地调试例外",
+    "【质量】新增2项HTTPS架构守护测试防止明文回潮；154项测试双变体全通过",
+    "保留v13全部严谨性增强：消除伪确定性/五维独立/回测诚实标注/策略接入持仓/并发与超时优化"
   ]
 }

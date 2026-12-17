@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  网络安全配置：
-  为支持局域网 OTA 升级服务器的明文 HTTP 演示（如 http://10.0.2.2:8899），
-  在 debug 构建中允许明文流量。
-  生产环境请改为 HTTPS 并将 cleartextTrafficPermitted 设为 false，
-  同时启用证书锁定（<pin-set>）以保证升级包来源可信。
+  网络安全配置（v14 收紧）：
+  所有生产数据源（上交所/腾讯/新浪/巨潮/GitHub OTA）均已走 HTTPS，
+  因此默认禁止明文流量（cleartextTrafficPermitted=false），防止金融数据被中间人篡改。
+  仅为本地开发调试保留例外：Android 模拟器宿主 10.0.2.2 与 localhost 的局域网 OTA 服务器。
+  生产 OTA 走 https://raw.githubusercontent.com，不受此例外影响。
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <!-- 仅本地调试用的局域网 OTA 服务器允许明文；正式发布服务均为 HTTPS -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">127.0.0.1</domain>
+    </domain-config>
 </network-security-config>

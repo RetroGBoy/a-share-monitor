@@ -30,7 +30,7 @@ object DynamicFeedApi {
     const val SOURCE_CNINFO = "巨潮资讯法定披露（一手公告原文）"
 
     private const val SINA_ROLL = "https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&k=&num=40&page=1"
-    private const val CNINFO_QUERY = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
+    private const val CNINFO_QUERY = "https://www.cninfo.com.cn/new/hisAnnouncement/query"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
@@ -94,7 +94,7 @@ object DynamicFeedApi {
                     time = if (ts > 0) sdf.format(Date(ts)) else "",
                     ts = ts,
                     source = SOURCE_CNINFO,
-                    url = o.str("adjunctUrl").let { if (it.isEmpty()) "" else "http://static.cninfo.com.cn/$it" },
+                    url = o.str("adjunctUrl").let { if (it.isEmpty()) "" else "https://static.cninfo.com.cn/$it" },
                     category = category,
                     code = o.str("secCode"),
                     name = stripHtml(o.str("secName"))
@@ -162,7 +162,7 @@ object DynamicFeedApi {
                     .build()
                 val req = Request.Builder().url(CNINFO_QUERY)
                     .header("User-Agent", "Mozilla/5.0")
-                    .header("Referer", "http://www.cninfo.com.cn/")
+                    .header("Referer", "https://www.cninfo.com.cn/")
                     .addHeader("X-Requested-With", "XMLHttpRequest")
                     .post(form).build()
                 val body = client.newCall(req).execute().use { resp ->

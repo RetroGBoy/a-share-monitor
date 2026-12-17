@@ -35,7 +35,7 @@ class HoldingRepository(private val prefs: AppPrefs) {
         const val KEY_HOLDINGS = "portfolio_holdings"
         private const val SZSE_TIME = "https://www.szse.cn/api/market/ssjjhq/getTimeData"
         private const val SZSE_HISTORY = "https://www.szse.cn/api/market/ssjjhq/getHistoryData"
-        private const val CNINFO_QUERY = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
+        private const val CNINFO_QUERY = "https://www.cninfo.com.cn/new/hisAnnouncement/query"
     }
 
     private val gson = Gson()
@@ -196,7 +196,7 @@ class HoldingRepository(private val prefs: AppPrefs) {
                 .build()
             val req = Request.Builder().url(CNINFO_QUERY)
                 .header("User-Agent", "Mozilla/5.0")
-                .header("Referer", "http://www.cninfo.com.cn/")
+                .header("Referer", "https://www.cninfo.com.cn/")
                 .addHeader("X-Requested-With", "XMLHttpRequest")
                 .post(form).build()
             val body = client.newCall(req).execute().use { resp ->
@@ -217,7 +217,7 @@ class HoldingRepository(private val prefs: AppPrefs) {
                         if (ts > 0) sdf.format(Date(ts.toLong())) else ""
                     },
                     category = categorize(title),
-                    url = o.str("adjunctUrl").let { if (it.isEmpty()) "" else "http://static.cninfo.com.cn/$it" }
+                    url = o.str("adjunctUrl").let { if (it.isEmpty()) "" else "https://static.cninfo.com.cn/$it" }
                 )
             }
             out

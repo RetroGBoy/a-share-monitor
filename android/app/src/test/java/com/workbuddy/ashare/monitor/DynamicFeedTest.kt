@@ -52,7 +52,7 @@ class DynamicFeedTest {
         assertTrue(list[0].title.contains("减持"))
         assertFalse(list[0].title.contains("<em>")) // HTML 标签被清理
         assertEquals(DynamicFeedApi.SOURCE_CNINFO, list[0].source)
-        assertTrue(list[0].url.startsWith("http://static.cninfo.com.cn/"))
+        assertTrue(list[0].url.startsWith("https://static.cninfo.com.cn/"))
     }
 
     @Test

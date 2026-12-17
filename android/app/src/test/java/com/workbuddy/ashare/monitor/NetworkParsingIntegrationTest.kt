@@ -109,7 +109,7 @@ class NetworkParsingIntegrationTest {
         assertEquals("关于股东减持计划的公告", items[0].title)
         assertEquals("000001", items[0].code)
         assertEquals("减持", items[0].category)
-        assertEquals("http://static.cninfo.com.cn/finalpage/2026/000001.pdf", items[0].url)
+        assertEquals("https://static.cninfo.com.cn/finalpage/2026/000001.pdf", items[0].url)
     }
 
     @Test

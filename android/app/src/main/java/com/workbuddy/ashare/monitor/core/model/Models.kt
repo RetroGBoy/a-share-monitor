@@ -21,6 +21,9 @@ data class FinancialMetrics(
     val operatingCashFlow: Double? = null,
     val prevOperatingCashFlow: Double? = null,
     val debtRatio: Double? = null,
+    // 业绩确认：营收/归母净利同比%（东方财富真实字段，见 FinancialReportApi）
+    val revenueYoyPct: Double? = null,       // TOTALOPERATEREVETZ
+    val netProfitYoyPct: Double? = null,     // PARENTNETPROFITTZ
     val source: String = "东方财富财报（第三方真实财务数据）"
 )
 

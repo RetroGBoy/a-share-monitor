@@ -72,7 +72,7 @@
   <div class="hero">
     <div class="icon"><img src="app-icon.webp" alt="App 图标"></div>
     <h1>A股全景监测</h1>
-    <span class="ver"><span class="dot"></span> v19 · code 19</span>
+    <span class="ver"><span class="dot"></span> v20 · code 20</span>
   </div>
 
   <div class="card">
@@ -92,23 +92,22 @@
   <div class="card">
     <h2>本次更新</h2>
     <ul class="chg">
-      <li>散户生存实战体系：识别陷阱 + 保护本金，核心理念是控制仓位与止损、而非打败庄家；所有信号均为提高生存概率的参考、非确定性建议</li>
-      <li>财报排雷：存贷双高 / 商誉占净资产&gt;30% / 经营现金流连续两年为负——接东方财富真实财报字段自动快筛，康美2018案例复盘正确判高风险，数据缺失不误判</li>
-      <li>技术识假：MACD 顶背离用真实日线计算，保守四项共振（高位+背离+缩量+均线拐头）判疑似假突破；大单对倒诚实标注需 L2 数据、无法自动研判</li>
-      <li>仓位保命：单票占比 / 止损线(-8%) / 集中度 确定性算术，App 不代下单；交易纪律 5 条反脆弱自查清单</li>
-      <li>保留 v18 OTA 即时性修复、v17 内容分级与反常识推送、v16 数据真实性复核；209 项测试双变体全通过</li>
+      <li>观察仓建仓纪律：对一份盘面荐股分享逐条核验（三处张冠李戴/失实已剔除），并用真实日线回测验证——7 只标的追高 20 日全跌(-7%~-35%)、等回踩多数转正，纪律价值远高于选股</li>
+      <li>新增观察仓引擎：位置/连板来自新浪真实日线、业绩确认来自东方财富真实财报（营收+净利同比+现金流三者齐备）、财报排雷一票否决；连板高位禁止追高、题材仓≤3%、ETF≤5%、业绩成长≤5%</li>
+      <li>诚实边界：纯题材/ETF 属性无法从行情判定、由用户据实勾选；只固化纪律、不荐股、不预测、不代下单</li>
+      <li>保留 v19 散户生存实战体系（财报排雷/技术识假/仓位保命/交易纪律）、v18 OTA 即时性、v17 反常识推送；226 项测试双变体全通过</li>
     </ul>
   </div>
 
-  <a class="dl" href="https://github.com/RetroGBoy/a-share-monitor/releases/download/v19/A-share-monitor-v19.apk">
+  <a class="dl" href="https://github.com/RetroGBoy/a-share-monitor/releases/download/v20/A-share-monitor-v20.apk">
     立即下载安装 APK
     <small>50 MB · 含离线中文 OCR 模型，点击后等待下载完成</small>
   </a>
   <div class="meta">
-    <span>发布于 2026-12-17</span>
+    <span>发布于 2026-12-18</span>
     <span>Android 8.0+</span>
   </div>
-  <div class="md5" id="md5" title="点击复制 MD5">MD5: 9fa1b230944891b514bc862cfb718f84（点击复制）</div>
+  <div class="md5" id="md5" title="点击复制 MD5">MD5: c515071ca056b203712cfae5f9c313c1（点击复制）</div>
 
   <div class="card" style="margin-top:16px">
     <h2>安装步骤</h2>
@@ -133,7 +132,7 @@
 </div>
 <script>
   document.getElementById('md5').addEventListener('click',function(){
-    var t='9fa1b230944891b514bc862cfb718f84';
+    var t='c515071ca056b203712cfae5f9c313c1';
     if(navigator.clipboard) navigator.clipboard.writeText(t);
     else {var i=document.createElement('textarea');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();}
     this.textContent='MD5 已复制 ✓';

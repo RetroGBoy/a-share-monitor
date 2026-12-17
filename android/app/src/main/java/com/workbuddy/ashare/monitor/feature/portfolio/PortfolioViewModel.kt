@@ -31,6 +31,8 @@ import com.workbuddy.ashare.monitor.domain.analysis.FinancialLandmineEngine
 import com.workbuddy.ashare.monitor.domain.analysis.LandmineVerdict
 import com.workbuddy.ashare.monitor.domain.analysis.TechnicalFakeEngine
 import com.workbuddy.ashare.monitor.domain.analysis.FakeSignalVerdict
+import com.workbuddy.ashare.monitor.domain.analysis.ObservationWatchlistEngine
+import com.workbuddy.ashare.monitor.domain.analysis.WatchVerdict
 import com.workbuddy.ashare.monitor.core.network.FinancialReportApi
 import com.workbuddy.ashare.monitor.core.network.StockHistoryApi
 import com.workbuddy.ashare.monitor.domain.indicator.Indicators
@@ -79,6 +81,10 @@ data class PortfolioUiState(
     // 散户实战：财报排雷 + 技术识假（按需联网诊断）
     val stockDiagnosis: Map<String, StockDiagnosis> = emptyMap(),
     val diagnosingCode: String? = null,
+    // 观察仓建仓纪律：真实日线(位置/连板) + 财报(业绩确认/排雷) → 确定性裁定
+    val watchInput: String = "",
+    val watchVerdict: WatchVerdict? = null,
+    val watchLoading: Boolean = false,
     val message: String? = null
 )
 
@@ -216,6 +222,51 @@ class PortfolioViewModel : ViewModel() {
                 stockDiagnosis = _ui.value.stockDiagnosis + (code to d),
                 diagnosingCode = null
             )
+        }
+    }
+
+    // ---------- 观察仓建仓纪律（真实数据 → 确定性裁定，不荐股） ----------
+    fun setWatchInput(s: String) { _ui.value = _ui.value.copy(watchInput = s) }
+
+    /**
+     * 对候选代码评估观察仓：拉真实日线算位置/连板、真实财报算业绩确认+排雷，
+     * 组装客观候选后由引擎裁定。数据缺失如实标注，不编造。
+     * @param pureTheme 是否纯题材/概念（含公司已澄清"无相关业务"），由用户据实勾选（无法从行情判定）。
+     * @param isEtf 是否 ETF（代码 51/56/58/15/16 开头的场内基金）。
+     */
+    fun evaluateWatch(code: String, pureTheme: Boolean = false, isEtf: Boolean = false) {
+        val c = code.trim()
+        if (c.length < 6) {
+            _ui.value = _ui.value.copy(message = "请输入 6 位证券代码")
+            return
+        }
+        _ui.value = _ui.value.copy(watchLoading = true, message = null)
+        viewModelScope.launch {
+            val kline = StockHistoryApi.dayK(c, datalen = 130)
+            val fin = FinancialReportApi.fetch(c)
+            if (kline == null || kline.size < 2) {
+                _ui.value = _ui.value.copy(watchLoading = false, message = "日线数据获取失败，无法评估位置，请检查代码或稍后重试")
+                return@launch
+            }
+            val pos = ObservationWatchlistEngine.positionFromKline(kline)
+            val earn = fin?.let { ObservationWatchlistEngine.earningsConfirmed(it) } ?: false
+            val landmineLevel = fin?.let {
+                ObservationWatchlistEngine.landmineLevel(FinancialLandmineEngine.screen(it))
+            } ?: "数据不足"
+            val candidate = com.workbuddy.ashare.monitor.domain.analysis.WatchCandidate(
+                code = c,
+                name = fin?.name?.ifBlank { c } ?: c,
+                pullbackPct = pos.pullbackPct,
+                limitUpStreak = pos.limitUpStreak,
+                earningsConfirmed = earn,
+                pureTheme = pureTheme,
+                isEtf = isEtf,
+                landmineLevel = landmineLevel
+            )
+            val verdict = ObservationWatchlistEngine.evaluate(candidate)
+            _ui.value = _ui.value.copy(watchVerdict = verdict, watchLoading = false,
+                message = "观察仓裁定基于 ${pos.bars} 根真实日线 + ${fin?.reportDate ?: "财报缺失"} 财报；" +
+                    "纯题材/ETF 属性由你据实勾选，App 不自动判定")
         }
     }
 

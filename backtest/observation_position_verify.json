@@ -1,0 +1,65 @@
+{
+  "德业股份(业绩高增)": {
+    "base_close": 79.89,
+    "chase_end": 73.97,
+    "chase_ret_20d": -7.41,
+    "max_drawdown_20d": -9.69,
+    "pullback_day": "2026-12-09",
+    "pullback_price": 68.29,
+    "pullback_ret_20d": -7.04
+  },
+  "永臻股份(4连板)": {
+    "base_close": 20.74,
+    "chase_end": 13.55,
+    "chase_ret_20d": -34.67,
+    "max_drawdown_20d": -35.87,
+    "pullback_day": "2026-11-23",
+    "pullback_price": 14.71,
+    "pullback_ret_20d": -4.08
+  },
+  "浙文影业(5连板)": {
+    "base_close": 5.08,
+    "chase_end": 3.34,
+    "chase_ret_20d": -34.25,
+    "max_drawdown_20d": -34.65,
+    "pullback_day": "2026-11-23",
+    "pullback_price": 3.65,
+    "pullback_ret_20d": -7.67
+  },
+  "四川黄金": {
+    "base_close": 40.04,
+    "chase_end": 33.56,
+    "chase_ret_20d": -16.18,
+    "max_drawdown_20d": -23.63,
+    "pullback_day": "2026-11-23",
+    "pullback_price": 33.42,
+    "pullback_ret_20d": 10.41
+  },
+  "光伏ETF华泰柏瑞": {
+    "base_close": 0.748,
+    "chase_end": 0.646,
+    "chase_ret_20d": -13.64,
+    "max_drawdown_20d": -18.05,
+    "pullback_day": "2026-11-23",
+    "pullback_price": 0.643,
+    "pullback_ret_20d": 0.78
+  },
+  "传媒ETF广发": {
+    "base_close": 0.841,
+    "chase_end": 0.735,
+    "chase_ret_20d": -12.6,
+    "max_drawdown_20d": -17.36,
+    "pullback_day": "2026-11-23",
+    "pullback_price": 0.739,
+    "pullback_ret_20d": 0.41
+  },
+  "黄金ETF华安": {
+    "base_close": 8.253,
+    "chase_end": 7.428,
+    "chase_ret_20d": -10.0,
+    "max_drawdown_20d": -13.13,
+    "pullback_day": "2026-11-23",
+    "pullback_price": 7.396,
+    "pullback_ret_20d": 2.18
+  }
+}

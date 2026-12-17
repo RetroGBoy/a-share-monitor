@@ -53,6 +53,8 @@ import com.workbuddy.ashare.monitor.domain.analysis.PositionSafetyEngine
 import com.workbuddy.ashare.monitor.domain.analysis.TradingDiscipline
 import com.workbuddy.ashare.monitor.domain.analysis.LandmineType
 import com.workbuddy.ashare.monitor.domain.analysis.FakeSignalType
+import com.workbuddy.ashare.monitor.domain.analysis.WatchAction
+import com.workbuddy.ashare.monitor.domain.analysis.WatchVerdict
 import java.io.File
 
 /**
@@ -236,6 +238,9 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
                 Text(safety.caveat, color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
             }
         }
+
+        // ②-B2 观察仓建仓纪律（真实日线+财报 → 确定性裁定，不荐股）
+        item { WatchlistCard(st, vm, tfColors) }
 
         // ②-C 交易纪律自查清单（App 无交易流水，诚实标注为行为清单）
         item {
@@ -606,6 +611,80 @@ private fun StockDiagnosisCard(d: StockDiagnosis) {
             Spacer(Modifier.height(4.dp))
             Text("数据提示：${d.error}（缺失项不编造）", color = FinColors.Orange, fontSize = 10.sp, lineHeight = 14.sp)
         }
+    }
+}
+
+/** 观察仓建仓纪律卡：真实日线(位置/连板)+财报(业绩/排雷) → 确定性裁定，不荐股。 */
+@Composable
+private fun WatchlistCard(st: PortfolioUiState, vm: PortfolioViewModel, tf: TextFieldColors) {
+    var pureTheme by remember { mutableStateOf(false) }
+    var isEtf by remember { mutableStateOf(false) }
+    SectionCard(accent = FinColors.Blue) {
+        SectionTitle("观察仓建仓纪律", FinColors.Blue)
+        Text("不追高 · 等回踩 · 题材≤3% · 财报排雷一票否决（非荐股）",
+            color = FinColors.Faint, fontSize = 10.sp)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = st.watchInput,
+            onValueChange = { vm.setWatchInput(it) },
+            label = { Text("6位证券代码", fontSize = 11.sp) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = tf,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = pureTheme, onCheckedChange = { pureTheme = it })
+            Text("纯题材/概念（含公司已澄清无相关业务）", color = FinColors.Text, fontSize = 10.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = isEtf, onCheckedChange = { isEtf = it })
+            Text("ETF（代码51/56/58/15/16开头的场内基金）", color = FinColors.Text, fontSize = 10.sp)
+        }
+        Spacer(Modifier.height(4.dp))
+        PrimaryButton(
+            text = if (st.watchLoading) "评估中…" else "评估建仓纪律",
+            enabled = !st.watchLoading,
+            onClick = { vm.evaluateWatch(st.watchInput, pureTheme, isEtf) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        st.watchVerdict?.let { WatchVerdictCard(it) }
+        Spacer(Modifier.height(6.dp))
+        Text("位置/连板来自新浪真实日线，业绩/排雷来自东方财富真实财报；" +
+            "纯题材与ETF属性无法从行情判定，由你据实勾选。",
+            color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+    }
+}
+
+@Composable
+private fun WatchVerdictCard(v: WatchVerdict) {
+    Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+        .background(FinColors.Surface2).padding(10.dp)) {
+        val (actionText, actionColor) = when (v.action) {
+            WatchAction.AVOID -> "一票否决 · 不建仓" to FinColors.Up
+            WatchAction.WAIT_PULLBACK -> "禁止追高 · 等回踩" to FinColors.Orange
+            WatchAction.SMALL_PROBE -> "回踩到位 · 可小仓试探" to FinColors.Down
+            WatchAction.OBSERVE -> "信息不足 · 仅观察" to FinColors.Faint
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${v.name} · ${v.code}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            Tag(actionText, actionColor)
+        }
+        Spacer(Modifier.height(6.dp))
+        Row {
+            Tag("仓位上限 ${v.maxPositionPct.toInt()}%", FinColors.Gold)
+            Spacer(Modifier.width(6.dp))
+            Tag("止损 -${v.stopLossPct.toInt()}%", FinColors.Gold)
+            Spacer(Modifier.width(6.dp))
+            Tag("档位 ${v.tier.name}", FinColors.Faint)
+        }
+        Spacer(Modifier.height(6.dp))
+        v.reasons.forEach { Text("· $it", color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp) }
+        Spacer(Modifier.height(6.dp))
+        Text(v.caveat, color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
     }
 }
 

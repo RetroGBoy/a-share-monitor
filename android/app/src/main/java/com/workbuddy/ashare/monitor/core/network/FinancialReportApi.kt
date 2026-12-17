@@ -74,6 +74,9 @@ object FinancialReportApi {
             reportDate = r.str("REPORT_DATE").substringBefore(" "),
             operatingCashFlow = r.dNum("NETCASH_OPERATE_PK") ?: r.dNum("XJLLB"),
             debtRatio = r.dNum("ZCFZL") ?: r.dStr("ZCFZL"),
+            // 业绩同比：真实字段 TOTALOPERATEREVETZ / PARENTNETPROFITTZ
+            revenueYoyPct = r.dNum("TOTALOPERATEREVETZ") ?: r.dStr("TOTALOPERATEREVETZ"),
+            netProfitYoyPct = r.dNum("PARENTNETPROFITTZ") ?: r.dStr("PARENTNETPROFITTZ"),
             source = SOURCE
         )
     }

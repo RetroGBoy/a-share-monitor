@@ -28,6 +28,7 @@ import com.workbuddy.ashare.monitor.domain.analysis.NodeCategory
 import com.google.gson.JsonObject
 import com.workbuddy.ashare.monitor.domain.analysis.explainWindow
 import com.workbuddy.ashare.monitor.domain.analysis.windowExpectation
+import com.workbuddy.ashare.monitor.domain.analysis.NodeStrategyEngine
 import com.workbuddy.ashare.monitor.domain.calc.currentWindow
 import com.workbuddy.ashare.monitor.domain.calc.calcRecurring
 import java.util.Calendar
@@ -166,6 +167,9 @@ fun CalendarScreen(vm: CalendarViewModel) {
                 Spacer(Modifier.height(4.dp))
                 LabelValue("资金动作", w.str("funds"))
                 LabelValue("市场表现", w.str("market"))
+                Spacer(Modifier.height(10.dp))
+                // 节点建仓策略（真实历史回测，样本内外验证）
+                NodeStrategyBlock(id)
                 Spacer(Modifier.height(10.dp))
                 // 专业名词/事件解读 + 行业术语指标关联 + 预期影响判断
                 WindowExplainBlock(w)
@@ -379,6 +383,46 @@ private fun MonthDetailCard(month: Int, axisEl: JsonObject?, winObj: JsonObject?
         Text("综合预期影响判断", color = FinColors.Gold, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
         Text(expectationNote, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
     }
+}
+
+/** 季节窗口详解卡片内的「节点建仓策略」区块（真实历史回测，样本内外验证）。 */
+@Composable
+private fun NodeStrategyBlock(wid: String) {
+    val ns = remember { StaticRepo.obj("nodeStrategies") }
+    val v = remember(wid) { NodeStrategyEngine.verdictFromNs(ns, wid) }
+    if (v.style.isEmpty()) return
+    val gradeColor = when (v.grade) {
+        "STRONG" -> FinColors.Up
+        "MODERATE" -> FinColors.Gold
+        else -> FinColors.Muted
+    }
+    SectionCard(accent = gradeColor) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("节点建仓策略", color = FinColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Tag(v.gradeLabelOf(), gradeColor)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(v.headline, color = gradeColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(3.dp))
+        Text("建仓窗口：${v.window}", color = FinColors.Muted, fontSize = 10.5.sp)
+        Spacer(Modifier.height(5.dp))
+        Text(v.evidence, color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)
+        if (v.alts.isNotEmpty()) {
+            Text("备选：${v.alts.joinToString(" / ")}", color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(v.note, color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+        Spacer(Modifier.height(4.dp))
+        Text("依据：18 个真实指数 · 样本内(≤2015)选优 → 样本外(≥2016)验证 · t 检验；非确定性规律",
+            color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+    }
+}
+
+private fun NodeStrategyEngine.NodeStrategyVerdict.gradeLabelOf(): String = when (grade) {
+    "STRONG" -> "样本外稳健"
+    "MODERATE" -> "弱稳健参考"
+    else -> "衰减·仅观察"
 }
 
 /** 季节窗口详解卡片内的专业解读区块。 */

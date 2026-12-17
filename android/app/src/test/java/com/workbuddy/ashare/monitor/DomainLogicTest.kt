@@ -29,8 +29,8 @@ class DomainLogicTest {
     }
 
     /* ===== 静态数据完整性 ===== */
-    @Test fun `static data has 33 top-level keys`() {
-        assertEquals(33, root.entrySet().size)
+    @Test fun `static data has 34 top-level keys`() {
+        assertEquals(34, root.entrySet().size)
     }
 
     @Test fun `scenario library has 12 scenarios with 6 season and 6 pattern`() {

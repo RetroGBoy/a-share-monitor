@@ -1,25 +1,26 @@
 {
-  "apkVersion": "14",
-  "apkCode": 14,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v14/A-share-monitor-v14.apk",
-  "apkMd5": "ef22447b9db23482703c3e3d7063b507",
-  "apkSize": 52565355,
+  "apkVersion": "15",
+  "apkCode": 15,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v15/A-share-monitor-v15.apk",
+  "apkMd5": "bccc26ecd17052b166deee33a67ca1dd",
+  "apkSize": 52581739,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 16:28:00",
+  "publishedAt": "2026-12-17 16:45:00",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "【安全加固】巨潮公告/减持/解禁数据全部改用HTTPS，杜绝明文中间人篡改风险(实测服务端支持)",
-    "【安全加固】网络安全配置默认禁止明文流量，仅保留localhost/10.0.2.2本地调试例外",
-    "【质量】新增2项HTTPS架构守护测试防止明文回潮；154项测试双变体全通过",
-    "保留v13全部严谨性增强：消除伪确定性/五维独立/回测诚实标注/策略接入持仓/并发与超时优化"
+    "【节点建仓策略】13个季节窗口历史倒推回测：18个真实指数+样本内外验证+t检验，策略展示到日历节点目录",
+    "【诚实结论】仅春季躁动(中证500)与年中(创业板)统计显著且样本外稳健，其余样本内过拟合已诚实标注衰减",
+    "【界面】节点展开新增建仓策略区块：方向明确板块+证据强度分级+样本内外数据+边界提示",
+    "【质量】新增5项引擎测试，159项测试双变体全通过",
+    "保留v14安全加固(HTTPS)与v13严谨性增强"
   ]
 }

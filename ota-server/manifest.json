@@ -1,26 +1,27 @@
 {
-  "apkVersion": "11",
-  "apkCode": 11,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v11/A-share-monitor-v11.apk",
-  "apkMd5": "6c11576cea6e7965977e8859bc65248f",
-  "apkSize": 57339923,
+  "apkVersion": "12",
+  "apkCode": 12,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v12/A-share-monitor-v12.apk",
+  "apkMd5": "7d0082a4d7f2e8090fdd844555313757",
+  "apkSize": 57356307,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 08:14:54",
+  "publishedAt": "2026-12-17 08:32:24",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "数据链路全动态：持仓页与财经日历进入即联网拉取、可手动刷新，新闻/政策/减持/解禁/风险不再写死",
-    "新增动态资讯源：新浪财经滚动新闻(政策/风险实时分类) + 巨潮法定披露按关键词查询减持/解禁/风险一手公告，逐条标注来源",
-    "月度重大事项与风险全景：按月份聚合、关联持仓、条件句研判，风险减持解禁政策全展示",
-    "分析报告移至持仓页底部：周期产业/核心利润标的/量能资金结构决策参考",
-    "97项测试全通过"
+    "确定性方向决策引擎：信源核实分级(一手法定披露/权威媒体/一般资讯)+海内外识别+业务/行业/供应链/基本面/未来预期五维打分，输出确定方向(正面/负面/分化)，全面去掉中性待核查",
+    "月度重大事项仅展示与持仓相关的内容，逐条给出确定方向与五维研判",
+    "政策归因页接入确定性研判，输出确定结论/海内外/信源/五维/操作倾向",
+    "财经日历重排：权威节点+年度窗口轴置顶，点击月份即展开该月专业解读；实时资讯流移至底部",
+    "季节窗口详解新增专业名词/事件解读、行业术语指标关联影响、预期影响判断",
+    "109项测试全通过"
   ]
 }

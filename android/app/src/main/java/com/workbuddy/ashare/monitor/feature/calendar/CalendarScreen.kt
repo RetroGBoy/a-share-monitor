@@ -48,6 +48,9 @@ fun CalendarScreen(vm: CalendarViewModel) {
     var uncoveredMonth by remember { mutableStateOf<Int?>(null) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // ===== 实时资讯流（新闻/政策动态刷新）=====
+        item { LiveNewsSection(vm, calState) }
+
         // ===== 权威节点日历（实时动态）=====
         item { AuthorityCalendarSection(vm, calState) }
 
@@ -185,6 +188,47 @@ fun CalendarScreen(vm: CalendarViewModel) {
         }
         item { Text("权威节点=监管/交易所规则推算 · 行情=交易所一手 · 规律=静态归纳",
             color = FinColors.Faint, fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp)) }
+    }
+}
+
+/** 实时资讯流：新闻/政策滚动 + 一手公告，实时刷新。 */
+@Composable
+private fun LiveNewsSection(vm: CalendarViewModel, st: CalendarUiState) {
+    SectionCard(accent = FinColors.Orange) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle("实时资讯流", FinColors.Orange)
+            Text(if (st.newsLoading) "刷新中…" else "刷新", color = FinColors.Gold, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.clickable { vm.refreshNews() }
+                    .clip(RoundedCornerShape(7.dp)).background(FinColors.Surface2).padding(horizontal = 10.dp, vertical = 5.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("新闻=新浪财经滚动（媒体渠道）· 公告=巨潮法定披露（一手）；研判为规则推演",
+            color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+        if (st.newsAsOf.isNotBlank()) {
+            Text("更新于 ${st.newsAsOf}", color = FinColors.Faint, fontSize = 9.5.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (st.news.isEmpty()) {
+            EmptyHint(if (st.newsLoading) "正在拉取实时资讯…" else "暂无资讯，点「刷新」重试")
+        } else {
+            st.news.filter { it.category == "政策" || it.category == "风险" || it.category == "资讯" }
+                .take(12).forEach { n ->
+                    Spacer(Modifier.height(7.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        Tag(n.category, when (n.category) {
+                            "政策" -> FinColors.Blue
+                            "风险" -> FinColors.Down
+                            else -> FinColors.Muted
+                        })
+                        Spacer(Modifier.width(6.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(n.title, color = FinColors.Text, fontSize = 11.sp, lineHeight = 15.sp)
+                            Text("${n.source.take(12)} · ${n.time}", color = FinColors.Faint, fontSize = 9.sp)
+                        }
+                    }
+                }
+        }
     }
 }
 

@@ -36,11 +36,17 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.workbuddy.ashare.monitor.core.designsystem.*
 import com.workbuddy.ashare.monitor.core.model.ChainLink
+import com.workbuddy.ashare.monitor.core.model.FeedItem
 import com.workbuddy.ashare.monitor.core.model.Holding
 import com.workbuddy.ashare.monitor.core.model.HoldingQuote
 import com.workbuddy.ashare.monitor.core.model.ImpactAnalysis
+import com.workbuddy.ashare.monitor.core.model.MonthlyEvent
 import com.workbuddy.ashare.monitor.core.model.StrategyResult
 import com.workbuddy.ashare.monitor.domain.analysis.POLICY_RULES
+import com.workbuddy.ashare.monitor.domain.analysis.riskCategories
+import com.workbuddy.ashare.monitor.domain.analysis.cycleTypeNames
+import com.workbuddy.ashare.monitor.domain.analysis.corePositionNames
+import com.workbuddy.ashare.monitor.domain.analysis.VolumeFundAnalysis
 import java.io.File
 
 /**
@@ -195,7 +201,83 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
             }
         }
 
-        item { Text("行情/公告=一手 · 分析/产业链/策略=规则推演，需以官方原文核查",
+        // ⑥ 月度重大事项与风险全景（动态资讯 + 一手公告，实时刷新）
+        item {
+            SectionCard(accent = FinColors.Orange) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle("月度重大事项与风险", FinColors.Orange)
+                    GhostButton(if (st.feedLoading) "…" else "刷新", { vm.refreshFeed() })
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("新闻/政策实时滚动 · 减持/解禁/风险为巨潮一手公告；自动关联持仓，研判为决策参考",
+                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+                if (st.feedAsOf.isNotBlank()) {
+                    Text("更新于 ${st.feedAsOf}", color = FinColors.Faint, fontSize = 9.5.sp)
+                }
+                Spacer(Modifier.height(9.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    riskCategories().forEach { c -> Chip(c, st.feedCategory == c) { vm.setFeedCategory(c) } }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (st.monthlyEvents.isEmpty()) {
+                    EmptyHint(if (st.feedLoading) "正在拉取实时资讯与一手公告…" else "暂无动态资讯，点刷新重试")
+                } else {
+                    st.monthlyEvents.forEach { ev -> MonthEventBlock(ev, vm) }
+                }
+            }
+        }
+
+        // ⑦ 分析报告（周期产业 / 核心标的 / 量能资金结构）
+        item {
+            SectionCard(accent = FinColors.Gold) {
+                SectionTitle("分析报告 · 决策参考", FinColors.Gold)
+                Spacer(Modifier.height(6.dp))
+                Text("数据来自实时行情与一手资讯；策略思路随市场优化，仅作提高胜率的参考，非确定性结论",
+                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+                Spacer(Modifier.height(10.dp))
+
+                Text("周期 × 产业板块", color = FinColors.Blue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    cycleTypeNames().forEach { t -> Chip(t, st.cycleType == t) { vm.setCycleType(t) } }
+                }
+                Spacer(Modifier.height(8.dp))
+                st.cycleBoards.take(12).forEach { b ->
+                    Spacer(Modifier.height(7.dp))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(FinColors.Surface2).padding(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${b.cycleType} · ${b.phase}", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(b.sector, color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(b.logic, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                        Text("核查：${b.verify}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Text("关键核心位置 / 核心利润标的", color = FinColors.Up, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    corePositionNames().forEach { p -> Chip(p, st.corePosition == p) { vm.setCorePosition(p) } }
+                }
+                Spacer(Modifier.height(8.dp))
+                st.coreStocks.take(10).forEach { s ->
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${s.name} ${s.code}", color = FinColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f))
+                        Tag(s.position, FinColors.Gold)
+                    }
+                    Text("${s.chain} · ${s.logic}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 14.sp)
+                }
+
+                st.volumeFund?.let { vf -> Spacer(Modifier.height(12.dp)); VolumeFundBlock(vf) }
+            }
+        }
+
+        item { Text("行情/公告/资讯=真实抓取并标注来源 · 研判/策略/产业链=规则推演，需以官方原文核查",
             color = FinColors.Faint, fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp)) }
     }
 }
@@ -390,5 +472,76 @@ private fun ChainRow(link: ChainLink) {
             })
         }
         Text(link.whyKey, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+    }
+}
+
+/** 单个月份的重大事项分组。 */
+@Composable
+private fun MonthEventBlock(ev: MonthlyEvent, vm: PortfolioViewModel) {
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(FinColors.Surface3).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Text("📅 ${ev.month}", color = FinColors.Gold, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(8.dp))
+        Text("${ev.items.size} 项", color = FinColors.Faint, fontSize = 10.sp)
+    }
+    ev.items.take(8).forEach { item -> FeedRow(item, vm) }
+}
+
+/** 单条动态资讯：标题 + 来源/时间 + 关联标识 + 条件句研判。 */
+@Composable
+private fun FeedRow(item: FeedItem, vm: PortfolioViewModel) {
+    val catColor = when {
+        item.category == "风险" -> FinColors.Down
+        item.category == "减持" || item.category == "解禁" -> FinColors.Orange
+        item.category == "政策" -> FinColors.Blue
+        item.category == "重组" || item.category == "业绩" -> FinColors.Purple
+        else -> FinColors.Muted
+    }
+    Spacer(Modifier.height(7.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+        .background(if (item.linked) FinColors.Surface3 else FinColors.Surface2)
+        .border(1.dp, if (item.linked) FinColors.Gold.copy(alpha = 0.4f) else FinColors.Line, RoundedCornerShape(9.dp))
+        .padding(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Tag(item.category, catColor)
+            Spacer(Modifier.width(6.dp))
+            if (item.linked) Tag("关联持仓", FinColors.Gold)
+            Spacer(Modifier.width(6.dp))
+            if (item.code.isNotBlank()) Text("${item.name} ${item.code}", color = FinColors.Gold, fontSize = 10.sp)
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(item.title, color = FinColors.Text, fontSize = 11.5.sp, lineHeight = 16.sp)
+        Spacer(Modifier.height(4.dp))
+        Text("${item.source} · ${item.time}", color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        Text(vm.assess(item), color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp)
+    }
+}
+
+/** 量能与资金结构区块。 */
+@Composable
+private fun VolumeFundBlock(vf: VolumeFundAnalysis) {
+    Text("量能与资金结构", color = FinColors.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(7.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(FinColors.Surface2).padding(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("量能比 ${String.format(java.util.Locale.CHINA, "%.2f", vf.volume.vvRatio)}", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Tag(vf.volume.label, if (vf.volume.state.contains("健康") || vf.volume.state.contains("蓄势")) FinColors.Up else FinColors.Gold)
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(vf.volume.note, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+        Text("策略：${vf.volume.strategy}", color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("增量/缩量研判", color = FinColors.Up, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(vf.increment, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("资金来源 · 来龙去脉", color = FinColors.Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        vf.sources.forEach { s ->
+            Spacer(Modifier.height(5.dp))
+            Text("• ${s.name}［${s.side}］", color = FinColors.Text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            Text("  ${s.trace}", color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp)
+            Text("  核查：${s.verify}", color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(vf.basis, color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
     }
 }

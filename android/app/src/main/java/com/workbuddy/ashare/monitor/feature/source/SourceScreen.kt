@@ -44,6 +44,21 @@ fun SourceScreen() {
             }
         }
         items(groups.toList()) { el -> SourceGroup(el.asJsonObject) }
+        item {
+            SectionCard(accent = FinColors.Orange) {
+                SectionTitle("动态资讯源 · 实时刷新", FinColors.Orange)
+                Spacer(Modifier.height(8.dp))
+                Text("APP 内数据链路全部动态：持仓页与财经日历进入即联网拉取、可手动刷新，新闻/政策/公告不写死、不展示过期结论。",
+                    color = FinColors.Muted, fontSize = 11.5.sp, lineHeight = 17.sp)
+                Spacer(Modifier.height(6.dp))
+                Text("• 新闻 / 政策：新浪财经滚动 feed.mix.sina.com.cn（真实发布的资讯，媒体渠道，非交易所一手，界面标注来源）。",
+                    color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)
+                Text("• 减持 / 解禁 / 风险重大事项：巨潮资讯 hisAnnouncement 按关键词检索（法定披露一手公告原文，带代码与时间）。",
+                    color = FinColors.Text, fontSize = 10.5.sp, lineHeight = 15.sp)
+                Text("• 研判 / 策略 / 产业链：基于上述实时数据与交易所一手行情的规则推演，仅作提高决策胜率的参考，非确定性结论，需以官方原文核查。",
+                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 15.sp)
+            }
+        }
     }
 }
 

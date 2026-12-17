@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workbuddy.ashare.monitor.core.model.ChainLink
 import com.workbuddy.ashare.monitor.core.model.CompanyNotice
+import com.workbuddy.ashare.monitor.core.model.FeedItem
 import com.workbuddy.ashare.monitor.core.model.Holding
 import com.workbuddy.ashare.monitor.core.model.HoldingQuote
 import com.workbuddy.ashare.monitor.core.model.ImpactAnalysis
+import com.workbuddy.ashare.monitor.core.model.MonthlyEvent
 import com.workbuddy.ashare.monitor.core.model.StrategyResult
 import com.workbuddy.ashare.monitor.core.ocr.OcrEngine
 import com.workbuddy.ashare.monitor.core.ocr.parseHoldingsFromText
@@ -16,6 +18,15 @@ import com.workbuddy.ashare.monitor.di.ServiceLocator
 import com.workbuddy.ashare.monitor.domain.analysis.analyzeHoldingsLinked
 import com.workbuddy.ashare.monitor.domain.analysis.screenChains
 import com.workbuddy.ashare.monitor.domain.analysis.tagHoldings
+import com.workbuddy.ashare.monitor.domain.analysis.analyzeVolumeFund
+import com.workbuddy.ashare.monitor.domain.analysis.VolumeFundAnalysis
+import com.workbuddy.ashare.monitor.domain.analysis.linkFeedToHoldings
+import com.workbuddy.ashare.monitor.domain.analysis.groupByMonth
+import com.workbuddy.ashare.monitor.domain.analysis.assessEvent
+import com.workbuddy.ashare.monitor.domain.analysis.boardsByCycle
+import com.workbuddy.ashare.monitor.domain.analysis.CycleBoard
+import com.workbuddy.ashare.monitor.domain.analysis.screenCoreStocks
+import com.workbuddy.ashare.monitor.domain.analysis.CoreStock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -43,11 +54,24 @@ data class PortfolioUiState(
     // 决策树后台：实时策略引擎输出（市场环境判定）
     val strategy: StrategyResult? = null,
     val strategyLoading: Boolean = false,
+    // 分析报告（持仓页底部）
+    val cycleType: String = "全部",
+    val corePosition: String = "全部",
+    val cycleBoards: List<CycleBoard> = emptyList(),
+    val coreStocks: List<CoreStock> = emptyList(),
+    val volumeFund: VolumeFundAnalysis? = null,
+    // 动态资讯与月度重大事项（实时刷新）
+    val feed: List<FeedItem> = emptyList(),
+    val feedCategory: String = "全部",
+    val monthlyEvents: List<MonthlyEvent> = emptyList(),
+    val feedLoading: Boolean = false,
+    val feedAsOf: String = "",
     val message: String? = null
 )
 
 class PortfolioViewModel : ViewModel() {
     private val repo: HoldingRepository = ServiceLocator.holdingRepository()
+    private val feedRepo = ServiceLocator.feedRepository()
     private val strategyUseCase = ServiceLocator.strategyUseCase()
 
     private val _ui = MutableStateFlow(PortfolioUiState(holdings = repo.loadHoldings()))
@@ -57,16 +81,74 @@ class PortfolioViewModel : ViewModel() {
         refreshQuotes()
         refreshTags()
         loadStrategy()
+        buildAnalysis()   // 分析报告（周期产业/核心标的/量能资金）
+        refreshFeed()     // 数据链路动态化：进入即拉取实时资讯与重大事项
     }
 
     /** 决策树起点：拉取指数一手日线 → 策略引擎 → 市场环境/仓位结论（后台数据）。 */
     fun loadStrategy() {
         _ui.value = _ui.value.copy(strategyLoading = true)
         viewModelScope.launch {
-            strategyUseCase().onSuccess { _ui.value = _ui.value.copy(strategy = it, strategyLoading = false) }
-                .onFailure { _ui.value = _ui.value.copy(strategyLoading = false) }
+            strategyUseCase().onSuccess {
+                _ui.value = _ui.value.copy(strategy = it, strategyLoading = false,
+                    volumeFund = analyzeVolumeFund(it.indicators))
+            }.onFailure { _ui.value = _ui.value.copy(strategyLoading = false) }
         }
     }
+
+    // ---------- 分析报告（持仓页底部） ----------
+    fun setCycleType(t: String) {
+        _ui.value = _ui.value.copy(cycleType = t)
+        buildAnalysis()
+    }
+
+    fun setCorePosition(p: String) {
+        _ui.value = _ui.value.copy(corePosition = p)
+        buildAnalysis()
+    }
+
+    private fun buildAnalysis() {
+        val st = _ui.value
+        _ui.value = _ui.value.copy(
+            cycleBoards = boardsByCycle(st.cycleType),
+            coreStocks = screenCoreStocks(st.corePosition)
+        )
+    }
+
+    // ---------- 动态资讯与月度重大事项（实时刷新） ----------
+    fun refreshFeed() {
+        _ui.value = _ui.value.copy(feedLoading = true)
+        viewModelScope.launch {
+            feedRepo.refresh()
+                .onSuccess { raw ->
+                    val linked = linkFeedToHoldings(raw, repo.loadHoldings())
+                    val filtered = if (_ui.value.feedCategory == "全部") linked
+                        else linked.filter { it.category == _ui.value.feedCategory }
+                    _ui.value = _ui.value.copy(
+                        feed = linked,
+                        monthlyEvents = groupByMonth(filtered),
+                        feedLoading = false,
+                        feedAsOf = com.workbuddy.ashare.monitor.core.util.Format.nowStamp()
+                    )
+                }
+                .onFailure {
+                    // 抓取失败时仍展示上次缓存，标注刷新失败（数据链路诚实）
+                    val cached = feedRepo.cached()
+                    _ui.value = _ui.value.copy(feedLoading = false, feed = cached,
+                        monthlyEvents = groupByMonth(cached),
+                        message = "动态资讯刷新失败，展示上次结果：${it.message ?: "未知"}")
+                }
+        }
+    }
+
+    fun setFeedCategory(c: String) {
+        _ui.value = _ui.value.copy(feedCategory = c)
+        val filtered = if (c == "全部") _ui.value.feed else _ui.value.feed.filter { it.category == c }
+        _ui.value = _ui.value.copy(monthlyEvents = groupByMonth(filtered))
+    }
+
+    /** 研判文案（供 UI 展示，条件句）。 */
+    fun assess(item: FeedItem): String = assessEvent(item)
 
     fun consumeMessage() { _ui.value = _ui.value.copy(message = null) }
 

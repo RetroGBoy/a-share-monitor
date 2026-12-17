@@ -1,27 +1,26 @@
 {
-  "apkVersion": "12",
-  "apkCode": 12,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v12/A-share-monitor-v12.apk",
-  "apkMd5": "7d0082a4d7f2e8090fdd844555313757",
-  "apkSize": 57356307,
+  "apkVersion": "13",
+  "apkCode": 13,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v13/A-share-monitor-v13.apk",
+  "apkMd5": "17f26a59836febdb6fcf57769ba8532c",
+  "apkSize": 52565355,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 08:32:24",
+  "publishedAt": "2026-12-17 16:15:00",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "确定性方向决策引擎：信源核实分级(一手法定披露/权威媒体/一般资讯)+海内外识别+业务/行业/供应链/基本面/未来预期五维打分，输出确定方向(正面/负面/分化)，全面去掉中性待核查",
-    "月度重大事项仅展示与持仓相关的内容，逐条给出确定方向与五维研判",
-    "政策归因页接入确定性研判，输出确定结论/海内外/信源/五维/操作倾向",
-    "财经日历重排：权威节点+年度窗口轴置顶，点击月份即展开该月专业解读；实时资讯流移至底部",
-    "季节窗口详解新增专业名词/事件解读、行业术语指标关联影响、预期影响判断",
-    "109项测试全通过"
+    "【金融严谨性】消除决策伪确定性(零方向证据判分化/确定性措辞双门槛)，五维独立化消除维度幻觉；超跌左侧策略回测为负已下调仓位并标注实验性",
+    "【回测诚实标注】新增5条局限说明：机械相关/样本外失效/中位数基准/策略衰减/左侧偏弱",
+    "【决策质量】策略接入用户持仓(木桶效应组合聚合+个股真实日线+逐票展示)；新闻分类修正(立案风险优先)",
+    "【工程健壮】4处串行改并发、超时降至5/8s、轮询防叠加、minify+keep rules、缺失显式化、空白表单、真实报文解析测试",
+    "152项测试双变体全通过(109→152)，签名与混淆字段保留校验通过"
   ]
 }

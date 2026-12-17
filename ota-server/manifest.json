@@ -1,26 +1,26 @@
 {
-  "apkVersion": "20",
-  "apkCode": 20,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v20/A-share-monitor-v20.apk",
-  "apkMd5": "c515071ca056b203712cfae5f9c313c1",
-  "apkSize": 52598123,
+  "apkVersion": "21",
+  "apkCode": 21,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v21/A-share-monitor-v21.apk",
+  "apkMd5": "366fca4dee74ac095747d3449d18d850",
+  "apkSize": 52614507,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-18 06:15:00",
+  "publishedAt": "2026-12-18 06:35:00",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "v20 观察仓建仓纪律：对盘面荐股分享逐条核验（三处张冠李戴/失实剔除）+ 真实日线回测——7标的追高20日全跌(-7%~-35%)、等回踩多数转正，纪律价值>选股价值",
-    "新增观察仓引擎：位置/连板来自新浪真实日线、业绩确认来自东方财富真实财报(营收+净利同比+现金流三者齐备)、财报排雷一票否决",
-    "裁定规则：连板高位禁止追高、题材仓≤3%、ETF≤5%、业绩成长≤5%、未确认仅观察；纯题材/ETF属性由用户据实勾选(App不自动判定)",
-    "只固化纪律不荐股不预测不代下单；核验与回测方法入库 docs/观察仓纪律_核验与落地.md、backtest/verify_observation_position.py",
-    "双变体226项测试全绿；保留v19散户生存实战体系/v18 OTA即时性/v17反常识推送"
+    "v21 周期尾数×规律综合评分：把主观数浪客观化为可验证指标，只用真实历史数据——上证1990-2026共433月分样本内外验证",
+    "三个尾数假设只有位置分位稳健：7指数交叉验证低分位未来12月+24.3% vs 高分位-9.5%(7/7一致)；连涨月数末段/上涨持续月数样本外不成立已剔除",
+    "综合四因子：位置分位40%+节点策略25%+月度统计20%+周期相位15%，硬风险一票否决，输出确定方向(积极/谨慎/中性偏谨慎)+仓位调节建议",
+    "分析引擎页新增「周期尾数·规律综合评分」卡，真实日线算分位+当前季节窗口回测结论；评分偏积极仍需等回踩不追高",
+    "双变体242项测试全绿；验证与落地见 docs/周期尾数与规律综合_验证与落地.md、backtest/verify_cycle_tail.py"
   ]
 }

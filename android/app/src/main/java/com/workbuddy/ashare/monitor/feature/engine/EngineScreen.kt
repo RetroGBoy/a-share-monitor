@@ -25,6 +25,8 @@ import com.workbuddy.ashare.monitor.core.data.*
 import com.workbuddy.ashare.monitor.core.designsystem.*
 import com.workbuddy.ashare.monitor.domain.analysis.corePositionNames
 import com.workbuddy.ashare.monitor.domain.analysis.cycleTypeNames
+import com.workbuddy.ashare.monitor.domain.analysis.RegimeBias
+import com.workbuddy.ashare.monitor.domain.usecase.RegimeVerdictWithInput
 import com.workbuddy.ashare.monitor.feature.map.parseColor
 
 /** 分析引擎：数据处理口径、银行指标、信贷传导、四周期/康波、板块打分框选、产业链。 */
@@ -42,8 +44,13 @@ fun EngineScreen(vm: EngineViewModel) {
     val cycleBoards by vm.cycleBoards
     val coreStocks by vm.coreStocks
     val chainResults by vm.chainResults
+    val regime by vm.regime
+    val regimeLoading by vm.regimeLoading
+    val regimeError by vm.regimeError
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // 周期尾数 × 规律综合评分（真实数据 → 确定方向）
+        item { RegimeCard(regime, regimeLoading, regimeError) { vm.loadRegime() } }
         item { SectionCard(accent = FinColors.Blue) { SectionTitle("分析引擎 · 数据处理", FinColors.Blue); Spacer(Modifier.height(8.dp));
             Text("统一口径处理原始数据，避免口径敏感导致的结论反转。", color = FinColors.Muted, fontSize = 12.sp) } }
         // 处理口径 + 银行指标
@@ -331,3 +338,63 @@ private fun ChainCol(title: String, items: List<String>, color: Color, modifier:
 }
 
 private fun phaseColor(p: String) = when (p) { "spring" -> FinColors.Down; "summer" -> FinColors.Up; "autumn" -> FinColors.Gold; else -> FinColors.Blue }
+
+/** 周期尾数 × 规律综合评分卡：位置分位/节点/月度/相位四因子 → 确定方向。 */
+@Composable
+private fun RegimeCard(
+    data: RegimeVerdictWithInput?,
+    loading: Boolean,
+    error: String,
+    onLoad: () -> Unit
+) {
+    SectionCard(accent = FinColors.Gold) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle("周期尾数 · 规律综合评分", FinColors.Gold)
+            GhostButton(if (loading) "计算中…" else (if (data == null) "开始评估" else "刷新"), onLoad)
+        }
+        Text("位置分位40% + 节点25% + 月度20% + 周期相位15% · 真实数据 · 确定方向",
+            color = FinColors.Faint, fontSize = 10.sp)
+        if (error.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text("评估失败：$error", color = FinColors.Up, fontSize = 11.sp)
+        }
+        if (data == null && !loading) {
+            Spacer(Modifier.height(6.dp))
+            Text("点击「开始评估」拉取上证真实日线算位置分位，并结合当前季节窗口的已有回测结论。",
+                color = FinColors.Muted, fontSize = 11.sp, lineHeight = 15.sp)
+        }
+        data?.let { d ->
+            val v = d.verdict
+            Spacer(Modifier.height(10.dp))
+            val (biasText, biasColor) = when (v.bias) {
+                RegimeBias.积极 -> "积极" to FinColors.Down
+                RegimeBias.谨慎 -> "谨慎" to FinColors.Up
+                RegimeBias.中性偏谨慎 -> "中性偏谨慎" to FinColors.Gold
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${d.month}月 · ${d.wid}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f))
+                Tag("综合 ${v.score}", biasColor)
+                Spacer(Modifier.width(6.dp))
+                Tag(biasText, biasColor)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(v.suggestion, color = FinColors.Text, fontSize = 11.5.sp, lineHeight = 16.sp)
+            Spacer(Modifier.height(8.dp))
+            v.factors.sortedByDescending { it.weight }.forEach { f ->
+                val fc = if (f.score > 0) FinColors.Down else if (f.score < 0) FinColors.Up else FinColors.Faint
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(f.name, color = FinColors.Text, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    Tag("${f.weight}%", FinColors.Faint)
+                    Spacer(Modifier.width(4.dp))
+                    Tag("${if (f.score > 0) "+" else ""}${f.score}", fc)
+                }
+                Text(f.basis, color = FinColors.Muted, fontSize = 9.5.sp, lineHeight = 13.sp)
+                Spacer(Modifier.height(4.dp))
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(v.caveat, color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        }
+    }
+}

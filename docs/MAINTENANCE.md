@@ -164,18 +164,19 @@ python3 release.py --version 16 \
 
 ## 6. 测试与回测
 
-**单测（双变体 debug/release，226 项，v20）**：
+**单测（双变体 debug/release，242 项，v21）**：
 ```bash
 cd android && ./gradlew test
 # 统计结果：app/build/test-results/testDebugUnitTest/*.xml 与 testReleaseUnitTest/*.xml
 ```
-> 坑：不要用 `./gradlew test`（无变体后缀）跑 Compose 相关用例时需变体 classpath；实际 `./gradlew test` 会同时跑 debug+release，226×2 全绿即正常。
+> 坑：不要用 `./gradlew test`（无变体后缀）跑 Compose 相关用例时需变体 classpath；实际 `./gradlew test` 会同时跑 debug+release，242×2 全绿即正常。
 
-**观察仓纪律核验脚本（v20 新增）**：
+**观察仓纪律 / 周期尾数核验脚本（v20/v21 新增）**：
 ```bash
 cd a-share-monitor/backtest
 python3 verify_observation_position.py   # 7标的追高vs等回踩20日回测（联网拉新浪真实日线）
-# 结论与逐条核验见 docs/观察仓纪律_核验与落地.md
+python3 verify_cycle_tail.py             # 周期尾数三假设验证 + 多指数位置分位交叉（用仓库底稿，无需联网）
+# 结论见 docs/观察仓纪律_核验与落地.md、docs/周期尾数与规律综合_验证与落地.md
 ```
 
 **数据真实性核验 / 策略复算**（仓库内 `backtest/`，已验证可移植、相对路径）：

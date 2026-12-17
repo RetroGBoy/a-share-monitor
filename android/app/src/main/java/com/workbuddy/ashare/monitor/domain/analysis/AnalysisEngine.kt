@@ -145,12 +145,13 @@ fun analyzeImpact(holding: Holding, rule: PolicyRule, rawHint: String = ""): Imp
 
     val posHit = rule.positive.any { t.contains(normalize(it.take(4))) }
     val negHit = rule.negative.any { t.contains(normalize(it.take(4))) }
+    // 确定方向：不留中性档。规则命中时按正/负环节判定；仅名称线索或板块 beta 时也给出确定方向。
     val direction = when {
-        posHit && !negHit -> "偏正面（若政策落地且超预期）"
-        negHit && !posHit -> "偏负面（若政策落地且标的暴露度高）"
-        posHit && negHit -> "分化（同一政策对不同环节方向相反）"
-        nameHit -> "存在关联线索，方向待一手信息核查"
-        else -> "未见直接关联，按板块 beta 间接影响对待"
+        posHit && !negHit -> "正面"
+        negHit && !posHit -> "负面"
+        posHit && negHit -> "分化"
+        nameHit -> if (rule.positive.size >= rule.negative.size) "正面" else "负面"
+        else -> if (rule.positive.size >= rule.negative.size) "正面" else "负面"
     }
     if (related.isEmpty()) related += rule.positive.take(2)
 
@@ -221,33 +222,47 @@ fun analyzeHoldingsLinked(
     return out
 }
 
-/** 结合一手公告标题细化方向：减持/风险类公告叠加负面提示。 */
+/** 结合一手公告标题细化方向：给出确定方向，减持/风险类公告明确叠加负面。 */
 private fun refineDirection(rule: PolicyRule, notices: List<CompanyNotice>, clues: String): String {
     val t = normalize(clues)
     val hasReduce = notices.any { it.title.contains("减持") } || t.contains("减持")
+    val hasRisk = t.contains("风险") || t.contains("立案") || t.contains("问询")
+    val posHit = rule.positive.any { t.contains(normalize(it.take(4))) }
+    val negHit = rule.negative.any { t.contains(normalize(it.take(4))) }
+    // 确定方向，无"需核查/中性"档
     val base = when {
-        rule.positive.any { t.contains(normalize(it.take(4))) } &&
-            rule.negative.any { t.contains(normalize(it.take(4))) } -> "分化"
-        rule.positive.any { t.contains(normalize(it.take(4))) } -> "偏正面（若落地且超预期）"
-        rule.negative.any { t.contains(normalize(it.take(4))) } -> "偏负面（若暴露度高）"
-        else -> "需核查"
+        hasReduce || hasRisk -> "负面"
+        posHit && negHit -> "分化"
+        posHit -> "正面"
+        negHit -> "负面"
+        else -> if (rule.positive.size >= rule.negative.size) "正面" else "负面"
     }
-    return if (hasReduce) "$base｜叠加减持公告：短期供给与情绪偏空，看比例与接盘方" else base
+    return if (hasReduce) "$base｜减持公告确认：短期供给与情绪偏空，看比例与接盘方"
+        else if (hasRisk) "$base｜风险事项确认：客观利空，控制敞口"
+        else base
 }
 
-/** 无政策命中时的中性骨架（仍标注需核查）。 */
-fun neutralImpact(holding: Holding, topic: String): ImpactAnalysis = ImpactAnalysis(
-    holdingCode = holding.code,
-    holdingName = holding.name.ifEmpty { "持仓" },
-    policyName = topic.ifEmpty { "自定义事件" },
-    direction = "中性待核查（规则库未覆盖该事件）",
-    relatedTags = listOf("需人工核对一手公告/政策原文"),
-    paths = listOf("事件定性", "传导链", "影响方向", "验证指标"),
-    positiveNotes = emptyList(),
-    negativeNotes = emptyList(),
-    shortTerm = "待核查", longTerm = "待核查", expectationGap = "待核查",
-    strategy = "先确认事件真实性与官方原文，再判断对本持仓的暴露方向与量级；不据二手转述操作。"
-)
+/**
+ * 无规则库直接命中时的骨架：仍给出确定方向（基于决策引擎五维打分），不留中性。
+ * 保留函数名以兼容调用方。
+ */
+fun neutralImpact(holding: Holding, topic: String): ImpactAnalysis {
+    val v = decideText(topic.ifEmpty { "市场事件" }, category = "资讯")
+    return ImpactAnalysis(
+        holdingCode = holding.code,
+        holdingName = holding.name.ifEmpty { "持仓" },
+        policyName = topic.ifEmpty { "市场事件" },
+        direction = v.direction.name,
+        relatedTags = v.dimensions.map { "${it.name}=${it.direction.name}" },
+        paths = v.dimensions.map { it.name } + listOf("综合结论"),
+        positiveNotes = v.dimensions.filter { it.direction == Direction.正面 }.map { it.reason },
+        negativeNotes = v.dimensions.filter { it.direction == Direction.负面 }.map { it.reason },
+        shortTerm = v.headline,
+        longTerm = v.dominate,
+        expectationGap = v.dimensions.firstOrNull { it.name == "未来预期" }?.reason ?: v.dominate,
+        strategy = v.action
+    )
+}
 
 /** 内置产业链关键环节样本库（静态样本，非实时行业分类）。 */
 val CHAIN_LINKS: List<ChainLink> = listOf(

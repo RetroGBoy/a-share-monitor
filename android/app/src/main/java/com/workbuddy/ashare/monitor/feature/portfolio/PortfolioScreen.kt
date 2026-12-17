@@ -47,6 +47,7 @@ import com.workbuddy.ashare.monitor.domain.analysis.riskCategories
 import com.workbuddy.ashare.monitor.domain.analysis.cycleTypeNames
 import com.workbuddy.ashare.monitor.domain.analysis.corePositionNames
 import com.workbuddy.ashare.monitor.domain.analysis.VolumeFundAnalysis
+import com.workbuddy.ashare.monitor.domain.analysis.decide
 import java.io.File
 
 /**
@@ -210,7 +211,7 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
                     GhostButton(if (st.feedLoading) "…" else "刷新", { vm.refreshFeed() })
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("新闻/政策实时滚动 · 减持/解禁/风险为巨潮一手公告；自动关联持仓，研判为决策参考",
+                Text("仅展示与持仓相关的重大事项 · 新闻/政策实时滚动 · 减持/解禁/风险为巨潮一手公告 · 输出确定方向研判",
                     color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
                 if (st.feedAsOf.isNotBlank()) {
                     Text("更新于 ${st.feedAsOf}", color = FinColors.Faint, fontSize = 9.5.sp)
@@ -487,32 +488,38 @@ private fun MonthEventBlock(ev: MonthlyEvent, vm: PortfolioViewModel) {
     ev.items.take(8).forEach { item -> FeedRow(item, vm) }
 }
 
-/** 单条动态资讯：标题 + 来源/时间 + 关联标识 + 条件句研判。 */
+/** 单条动态资讯：标题 + 信源/海内外 + 关联标识 + 确定方向五维研判。 */
 @Composable
 private fun FeedRow(item: FeedItem, vm: PortfolioViewModel) {
-    val catColor = when {
-        item.category == "风险" -> FinColors.Down
-        item.category == "减持" || item.category == "解禁" -> FinColors.Orange
-        item.category == "政策" -> FinColors.Blue
-        item.category == "重组" || item.category == "业绩" -> FinColors.Purple
-        else -> FinColors.Muted
+    val v = remember(item.title) { decide(item) }
+    val dirColor = when (v.direction.name) {
+        "正面" -> FinColors.Up
+        "负面" -> FinColors.Down
+        else -> FinColors.Gold
     }
     Spacer(Modifier.height(7.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-        .background(if (item.linked) FinColors.Surface3 else FinColors.Surface2)
-        .border(1.dp, if (item.linked) FinColors.Gold.copy(alpha = 0.4f) else FinColors.Line, RoundedCornerShape(9.dp))
+        .background(FinColors.Surface3)
+        .border(1.dp, dirColor.copy(alpha = 0.5f), RoundedCornerShape(9.dp))
         .padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Tag(item.category, catColor)
+            Tag("方向：${v.direction.name}", dirColor)
             Spacer(Modifier.width(6.dp))
-            if (item.linked) Tag("关联持仓", FinColors.Gold)
+            Tag(item.category, FinColors.Muted)
             Spacer(Modifier.width(6.dp))
-            if (item.code.isNotBlank()) Text("${item.name} ${item.code}", color = FinColors.Gold, fontSize = 10.sp)
+            Tag("关联持仓", FinColors.Gold)
+            if (item.code.isNotBlank()) {
+                Spacer(Modifier.width(6.dp))
+                Text("${item.name} ${item.code}", color = FinColors.Gold, fontSize = 10.sp)
+            }
         }
         Spacer(Modifier.height(5.dp))
         Text(item.title, color = FinColors.Text, fontSize = 11.5.sp, lineHeight = 16.sp)
         Spacer(Modifier.height(4.dp))
-        Text("${item.source} · ${item.time}", color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        Text("信源：${v.grade.label} · 区域：${v.region} · ${item.time}", color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(v.dimensions.joinToString("  ") { "${it.name}${it.direction.name}" },
+            color = FinColors.Blue, fontSize = 9.5.sp, lineHeight = 13.sp)
         Text(vm.assess(item), color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp)
     }
 }

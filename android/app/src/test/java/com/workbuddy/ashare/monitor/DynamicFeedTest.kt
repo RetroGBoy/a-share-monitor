@@ -120,13 +120,17 @@ class DynamicFeedTest {
     }
 
     @Test
-    fun `assessEvent 输出条件句且提示核查`() {
+    fun `assessEvent 输出确定方向无中性待核查`() {
         val linked = FeedItem("股东减持", "t", source = "s", category = "减持", linked = true)
         val text = assessEvent(linked)
-        assertTrue(text.contains("持仓相关"))
-        assertTrue(text.contains("若"))
-        assertTrue(text.contains("核查"))
-        val policy = FeedItem("降准", "t", source = "s", category = "政策")
-        assertTrue(assessEvent(policy).contains("市场层面"))
+        assertTrue(text.contains("关联持仓"))
+        assertTrue(text.contains("方向："))
+        assertTrue(text.contains("业务=") && text.contains("未来预期="))
+        assertFalse(text.contains("待核查"))
+        assertFalse(text.contains("中性"))
+        val policy = FeedItem("央行降准利好券商", "t", source = "s", category = "政策")
+        val ptext = assessEvent(policy)
+        assertTrue(ptext.contains("方向：正面"))
+        assertTrue(ptext.contains("市场信息"))
     }
 }

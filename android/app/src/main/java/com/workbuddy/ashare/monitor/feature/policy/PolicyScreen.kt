@@ -34,7 +34,7 @@ fun PolicyScreen(vm: PolicyViewModel) {
             SectionCard(accent = FinColors.Purple) {
                 SectionTitle("政策/调控对个股影响归因", FinColors.Purple)
                 Spacer(Modifier.height(8.dp))
-                Text("按标准六步法推演：定性 → 传导 → 方向 → 程度时效 → 预期差 → 验证失效。结构化骨架需联网补全实时数据。",
+                Text("基于信源核实、海内外识别与业务/行业/供应链/基本面/未来预期五维打分，输出确定方向（正面/负面/分化）与操作倾向，作为提高决策胜率的参考。",
                     color = FinColors.Muted, fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
@@ -99,20 +99,29 @@ fun PolicyScreen(vm: PolicyViewModel) {
                 PrimaryButton("生成结构化分析", { vm.generate() }, modifier = Modifier.fillMaxWidth())
             }
         }
-        // 分析结果
+        // 分析结果（确定性方向研判）
         if (st.generated) {
             item {
-                SectionCard(accent = FinColors.Down) {
-                    Text("$stock · $policy 影响分析", color = FinColors.Text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                SectionCard(accent = if (st.verdict?.direction?.name == "负面") FinColors.Down else FinColors.Up) {
+                    Text("$stock · $policy 影响研判", color = FinColors.Text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(4.dp))
-                    Text("结构化分析骨架 · 按六步法生成 · 需联网补全实时数据", color = FinColors.Faint, fontSize = 10.5.sp)
-                    Spacer(Modifier.height(12.dp))
-                    AnalysisBlock("① 政策定性（待核查）", "发布主体 / 文件层级 / 力度与覆盖 / 落地时间 / 是否超预期 —— 待联网确认")
-                    AnalysisBlock("② 传导路径", p.strList("path").joinToString(" → ") + "\n" + p.str("note"))
-                    AnalysisBlock("③ 方向判断", "利好环节：待填 · 利空环节：待填 · 中性/分化：待填（注意同政策对不同环节方向可能相反）")
-                    AnalysisBlock("④ 程度与时效", "短期情绪冲击强/中/弱；中长期是否改变盈利预测；影响量级边际扰动/显著改变 —— 待判断")
-                    AnalysisBlock("⑤ 预期差", "市场是否已提前反应？超预期→超额收益；符合预期→利好兑现；低于预期→反向杀跌 —— 待核查")
-                    AnalysisBlock("⑥ 验证与失效", "验证指标：价格/订单/销量/月度数据；失效条件：出现____则判断被证伪 —— 待列")
+                    st.verdict?.let { v ->
+                        Tag("方向：${v.direction.name}", when (v.direction.name) {
+                            "正面" -> FinColors.Up; "负面" -> FinColors.Down; else -> FinColors.Gold
+                        })
+                        Spacer(Modifier.height(6.dp))
+                        AnalysisBlock("确定结论", v.headline)
+                        AnalysisBlock("传导路径", p.strList("path").joinToString(" → ") + "\n" + p.str("note"))
+                        AnalysisBlock("海内外 / 信源", "区域：${v.region} · 信源核实：${v.grade.label}")
+                        Spacer(Modifier.height(6.dp))
+                        Text("五维影响研判", color = FinColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        v.dimensions.forEach { d ->
+                            AnalysisBlock("${d.name} · ${d.direction.name}", d.reason)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        AnalysisBlock("主导驱动", v.dominate)
+                        AnalysisBlock("操作倾向", v.action)
+                    }
                 }
             }
         }

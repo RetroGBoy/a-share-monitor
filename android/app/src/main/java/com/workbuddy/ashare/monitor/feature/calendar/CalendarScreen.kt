@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.sp
 import com.workbuddy.ashare.monitor.core.data.*
 import com.workbuddy.ashare.monitor.core.designsystem.*
 import com.workbuddy.ashare.monitor.domain.analysis.NodeCategory
+import com.google.gson.JsonObject
+import com.workbuddy.ashare.monitor.domain.analysis.explainWindow
+import com.workbuddy.ashare.monitor.domain.analysis.windowExpectation
 import com.workbuddy.ashare.monitor.domain.calc.currentWindow
 import com.workbuddy.ashare.monitor.domain.calc.calcRecurring
 import java.util.Calendar
@@ -44,14 +47,11 @@ fun CalendarScreen(vm: CalendarViewModel) {
     val recurring = remember { calcRecurring(year, month, recurRules) }
     // 受控展开：月份轴点击可驱动对应窗口卡展开；点击卡片标题也能切换。
     var openWin by remember { mutableStateOf(cw.win ?: "") }
-    // 点击“未覆盖”月份时记录，展示诚实说明而非编造数据。
-    var uncoveredMonth by remember { mutableStateOf<Int?>(null) }
+    // 点击月份后在此处内联展开该月解读（含专业名词/术语/预期判断）。
+    var selectedMonth by remember { mutableStateOf<Int?>(null) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // ===== 实时资讯流（新闻/政策动态刷新）=====
-        item { LiveNewsSection(vm, calState) }
-
-        // ===== 权威节点日历（实时动态）=====
+        // ===== 权威节点日历（顶部 · 实时动态）=====
         item { AuthorityCalendarSection(vm, calState) }
 
         // 当前窗口
@@ -66,56 +66,46 @@ fun CalendarScreen(vm: CalendarViewModel) {
                 Text(cw.desc, color = FinColors.Muted, fontSize = 13.sp, lineHeight = 19.sp)
             }
         }
-        // 月份轴
+        // 年度窗口轴
         item {
             SectionCard(accent = FinColors.Blue) {
                 SectionTitle("年度窗口轴", FinColors.Blue)
                 Spacer(Modifier.height(4.dp))
-                Text("点击任一月份查看详情 · 本页为静态规律归纳，非实时行情", color = FinColors.Faint, fontSize = 10.sp)
+                Text("点击任一月份，下方展开该月窗口的专业解读与预期影响判断", color = FinColors.Faint, fontSize = 10.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     axis.forEach { el ->
                         val m = el.asJsonObject.intOf("m")
                         val t = el.asJsonObject.str("t").replace("<br>", " ")
                         val win = el.asJsonObject.str("win")
-                        val off = el.asJsonObject.bool("off")
                         val isNow = m == month && win.isNotEmpty()
-                        val isSelected = m == uncoveredMonth || (win.isNotEmpty() && win == openWin)
+                        val isSelected = selectedMonth == m || (win.isNotEmpty() && win == openWin)
                         Column(
                             Modifier.width(58.dp).clip(RoundedCornerShape(9.dp))
                                 .background(if (isSelected) FinColors.Gold.copy(alpha = 0.16f) else FinColors.Surface2)
                                 .border(1.dp, if (isSelected) FinColors.Gold else FinColors.Line, RoundedCornerShape(9.dp))
-                                // 所有月份均可点击；有窗口则展开，未覆盖则显示说明
                                 .clickable {
-                                    if (win.isNotEmpty()) {
-                                        openWin = win
-                                        uncoveredMonth = null
-                                    } else {
-                                        openWin = ""
-                                        uncoveredMonth = m
-                                    }
+                                    selectedMonth = if (selectedMonth == m) null else m
+                                    if (win.isNotEmpty()) openWin = win
                                 }
                                 .padding(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("${m}月", color = if (off) FinColors.Faint else if (isNow) FinColors.Gold else FinColors.Text,
+                            Text("${m}月", color = if (isNow) FinColors.Gold else FinColors.Text,
                                 fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
-                            Text(t, color = if (off) FinColors.Faint else FinColors.Muted, fontSize = 9.sp,
+                            Text(t, color = FinColors.Muted, fontSize = 9.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 12.sp)
                         }
                     }
                 }
-                // 未覆盖月份的诚实说明
-                uncoveredMonth?.let { um ->
+                // 点击月份后立即内联展开该月解读（专业名词/术语/预期判断）
+                selectedMonth?.let { sm ->
+                    val el = axis.firstOrNull { it.asJsonObject.intOf("m") == sm }?.asJsonObject
+                    val winId = el?.str("win").orEmpty()
+                    val winObj = windows.firstOrNull { it.asJsonObject.str("id") == winId }?.asJsonObject
                     Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(FinColors.Surface2)
-                        .border(1.dp, FinColors.Gold.copy(alpha = 0.35f), RoundedCornerShape(8.dp)).padding(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("${um}月", color = FinColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("原口播稿未覆盖该时段的季节规律，为避免臆测暂不填充；可参考下方「确定性事件日历」的历法推算事件。",
-                            color = FinColors.Muted, fontSize = 11.sp, lineHeight = 15.sp)
-                    }
+                    MonthDetailCard(sm, el, winObj)
                 }
             }
         }
@@ -176,6 +166,9 @@ fun CalendarScreen(vm: CalendarViewModel) {
                 Spacer(Modifier.height(4.dp))
                 LabelValue("资金动作", w.str("funds"))
                 LabelValue("市场表现", w.str("market"))
+                Spacer(Modifier.height(10.dp))
+                // 专业名词/事件解读 + 行业术语指标关联 + 预期影响判断
+                WindowExplainBlock(w)
                 Spacer(Modifier.height(8.dp))
                 Tag(when (w.str("src")) {
                     "原文" -> "口播原文整理"
@@ -186,7 +179,10 @@ fun CalendarScreen(vm: CalendarViewModel) {
                 Spacer(Modifier.height(8.dp))
             }
         }
-        item { Text("权威节点=监管/交易所规则推算 · 行情=交易所一手 · 规律=静态归纳",
+        // ===== 实时资讯流（底部 · 新闻/政策动态刷新）=====
+        item { LiveNewsSection(vm, calState) }
+
+        item { Text("权威节点=监管/交易所规则推算 · 行情=交易所一手 · 规律=静态归纳 · 解读=规则归纳，非实时新闻",
             color = FinColors.Faint, fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp)) }
     }
 }
@@ -336,4 +332,82 @@ private fun pillColor(c: String): Color = when (c) {
     "red" -> FinColors.Up
     "green" -> FinColors.Down
     else -> FinColors.Muted
+}
+
+/**
+ * 点击月份后内联展开的解读卡：窗口标题 + 专业名词/事件解读 + 行业术语指标关联 + 预期影响判断。
+ */
+@Composable
+private fun MonthDetailCard(month: Int, axisEl: JsonObject?, winObj: JsonObject?) {
+    val title = winObj?.str("title")?.ifEmpty { axisEl?.str("t")?.replace("<br>", " ") } ?: (axisEl?.str("t")?.replace("<br>", " ") ?: "该月窗口")
+    val range = winObj?.str("range").orEmpty()
+    val flow = winObj?.strList("flow").orEmpty()
+    val nodes = winObj?.strList("nodes").orEmpty()
+    val explanation = remember(month) { explainWindow(title, flow, nodes) }
+    val (dir, expectationNote) = remember(month) { windowExpectation(explanation) }
+
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+        .background(FinColors.Surface2)
+        .border(1.dp, FinColors.Gold.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+        .padding(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("${month}月 · $title", color = FinColors.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Tag("预期：${dir.name}", when (dir.name) {
+                "正面" -> FinColors.Up; "负面" -> FinColors.Down; else -> FinColors.Gold
+            })
+        }
+        if (range.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(range, color = FinColors.Faint, fontSize = 10.sp)
+        }
+        if (flow.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            FlowChain(flow, color = FinColors.Blue)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("专业名词 / 事件解读", color = FinColors.Blue, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        explanation.forEach { t ->
+            Spacer(Modifier.height(7.dp))
+            Text("◆ ${t.term}", color = FinColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("解读：${t.plain}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+            Text("关联指标：${t.indicators}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+            Text("影响行业：${t.affected}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+            Text("预期：${t.expectation.name} · ${t.expectationNote}", color = dirColorOf(t.expectation.name), fontSize = 10.sp, lineHeight = 14.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("综合预期影响判断", color = FinColors.Gold, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        Text(expectationNote, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+    }
+}
+
+/** 季节窗口详解卡片内的专业解读区块。 */
+@Composable
+private fun WindowExplainBlock(w: JsonObject) {
+    val title = w.str("title")
+    val flow = w.strList("flow")
+    val nodes = w.strList("nodes")
+    val explanation = remember(title) { explainWindow(title, flow, nodes) }
+    val (dir, expectationNote) = remember(title) { windowExpectation(explanation) }
+
+    Text("专业名词 / 事件解读", color = FinColors.Blue, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+    explanation.forEach { t ->
+        Spacer(Modifier.height(6.dp))
+        Text("◆ ${t.term}", color = FinColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("解读：${t.plain}", color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+        Text("关联指标：${t.indicators}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+        Text("影响行业：${t.affected}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("综合预期影响：", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Tag(dir.name, dirColorOf(dir.name))
+    }
+    Text(expectationNote, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+}
+
+private fun dirColorOf(dir: String): Color = when (dir) {
+    "正面" -> FinColors.Up
+    "负面" -> FinColors.Down
+    else -> FinColors.Gold
 }

@@ -122,8 +122,10 @@ class PortfolioViewModel : ViewModel() {
             feedRepo.refresh()
                 .onSuccess { raw ->
                     val linked = linkFeedToHoldings(raw, repo.loadHoldings())
-                    val filtered = if (_ui.value.feedCategory == "全部") linked
-                        else linked.filter { it.category == _ui.value.feedCategory }
+                    // 月度重大事项只展示与持仓相关的条目
+                    val relevant = linked.filter { it.linked }
+                    val filtered = if (_ui.value.feedCategory == "全部") relevant
+                        else relevant.filter { it.category == _ui.value.feedCategory }
                     _ui.value = _ui.value.copy(
                         feed = linked,
                         monthlyEvents = groupByMonth(filtered),
@@ -132,10 +134,11 @@ class PortfolioViewModel : ViewModel() {
                     )
                 }
                 .onFailure {
-                    // 抓取失败时仍展示上次缓存，标注刷新失败（数据链路诚实）
+                    // 抓取失败时仍展示上次缓存的相关条目，标注刷新失败（数据链路诚实）
                     val cached = feedRepo.cached()
+                    val relevant = linkFeedToHoldings(cached, repo.loadHoldings()).filter { it.linked }
                     _ui.value = _ui.value.copy(feedLoading = false, feed = cached,
-                        monthlyEvents = groupByMonth(cached),
+                        monthlyEvents = groupByMonth(relevant),
                         message = "动态资讯刷新失败，展示上次结果：${it.message ?: "未知"}")
                 }
         }
@@ -143,8 +146,16 @@ class PortfolioViewModel : ViewModel() {
 
     fun setFeedCategory(c: String) {
         _ui.value = _ui.value.copy(feedCategory = c)
-        val filtered = if (c == "全部") _ui.value.feed else _ui.value.feed.filter { it.category == c }
-        _ui.value = _ui.value.copy(monthlyEvents = groupByMonth(filtered))
+        rebuildMonthly()
+    }
+
+    /** 持仓变更后用缓存资讯重算月度事项关联，避免重复联网。 */
+    private fun rebuildMonthly() {
+        val linked = linkFeedToHoldings(feedRepo.cached(), repo.loadHoldings())
+        val relevant = linked.filter { it.linked }
+        val cat = _ui.value.feedCategory
+        val filtered = if (cat == "全部") relevant else relevant.filter { it.category == cat }
+        _ui.value = _ui.value.copy(feed = linked, monthlyEvents = groupByMonth(filtered))
     }
 
     /** 研判文案（供 UI 展示，条件句）。 */
@@ -184,21 +195,21 @@ class PortfolioViewModel : ViewModel() {
         val list = repo.addHoldings(_ui.value.candidates.filter { it.code.isNotBlank() })
         _ui.value = _ui.value.copy(holdings = list, candidates = emptyList(), ocrRawText = "",
             message = "已导入 ${list.size} 只持仓，行情将自动刷新")
-        refreshQuotes(); refreshTags()
+        refreshQuotes(); refreshTags(); rebuildMonthly()
     }
 
     // ---------- 手动录入 ----------
     fun addManual(h: Holding) {
         val list = repo.addHoldings(listOf(h))
         _ui.value = _ui.value.copy(holdings = list, message = "已添加 ${h.code}")
-        refreshQuotes(); refreshTags()
+        refreshQuotes(); refreshTags(); rebuildMonthly()
     }
 
     fun removeHolding(code: String) {
         val list = repo.removeHolding(code)
         val q = _ui.value.quotes.toMutableMap(); q.remove(code)
         _ui.value = _ui.value.copy(holdings = list, quotes = q, message = "已移除 $code")
-        refreshTags()
+        refreshTags(); rebuildMonthly()
     }
 
     // ---------- 一手行情 ----------

@@ -42,13 +42,14 @@ data class CompanyNotice(
     val category: String = "",
     val url: String = ""
 ) {
-    /** 影响倾向（仅按公告类别做结构化提示，非实时新闻抓取）。 */
+    /** 影响倾向（按公告类别给确定方向）。 */
     fun impactHint(): String = when {
-        title.contains("业绩预增") || title.contains("中标") || title.contains("增持") -> "偏正面（待核查金额/占比）"
-        title.contains("业绩预减") || title.contains("亏损") || title.contains("减持") || title.contains("风险") -> "偏负面（待核查金额/占比）"
-        title.contains("重组") || title.contains("收购") || title.contains("资产") -> "重大事项（方向待定，看对价与协同）"
-        title.contains("分红") || title.contains("权益分派") -> "现金回报（看股息率与持续性）"
-        else -> "中性/待核查"
+        title.contains("业绩预增") || title.contains("中标") || title.contains("增持") || title.contains("回购") -> "正面"
+        title.contains("业绩预减") || title.contains("亏损") || title.contains("减持") ||
+            title.contains("风险") || title.contains("立案") || title.contains("问询") -> "负面"
+        title.contains("重组") || title.contains("收购") || title.contains("重大资产") -> "正面"
+        title.contains("分红") || title.contains("权益分派") -> "正面"
+        else -> "中性"
     }
 }
 

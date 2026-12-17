@@ -90,11 +90,16 @@ class PortfolioLogicTest {
         assertEquals("600519", a.holdingCode)
     }
 
-    @Test fun `neutralImpact when rule not covered`() {
+    @Test fun `neutralImpact gives deterministic direction no neutral`() {
         val a = neutralImpact(Holding("000001", "平安银行"), "某地方补贴")
-        assertTrue(a.direction.contains("中性待核查"))
+        assertTrue(a.direction in listOf("正面", "负面", "分化"))
+        assertFalse(a.direction.contains("待核查"))
+        assertTrue(a.dimensionsLooksDeterministic())
         assertTrue(a.basis.contains("非实时"))
     }
+
+    private fun com.workbuddy.ashare.monitor.core.model.ImpactAnalysis.dimensionsLooksDeterministic(): Boolean =
+        relatedTags.isNotEmpty() && relatedTags.all { it.contains("正面") || it.contains("负面") || it.contains("分化") }
 
     /* ===== 产业链关键环节筛选 ===== */
     @Test fun `screenChains by lens`() {
@@ -128,6 +133,6 @@ class PortfolioLogicTest {
     @Test fun `notice impact hint categorized`() {
         assertEquals(true, CompanyNotice(title = "业绩预增公告").impactHint().contains("正面"))
         assertEquals(true, CompanyNotice(title = "股东减持计划").impactHint().contains("负面"))
-        assertEquals(true, CompanyNotice(title = "重大资产重组").impactHint().contains("方向待定"))
+        assertEquals(true, CompanyNotice(title = "重大资产重组").impactHint() == "正面")
     }
 }

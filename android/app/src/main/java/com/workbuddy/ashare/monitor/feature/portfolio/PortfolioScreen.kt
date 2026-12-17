@@ -49,6 +49,10 @@ import com.workbuddy.ashare.monitor.domain.analysis.cycleTypeNames
 import com.workbuddy.ashare.monitor.domain.analysis.corePositionNames
 import com.workbuddy.ashare.monitor.domain.analysis.VolumeFundAnalysis
 import com.workbuddy.ashare.monitor.domain.analysis.decide
+import com.workbuddy.ashare.monitor.domain.analysis.PositionSafetyEngine
+import com.workbuddy.ashare.monitor.domain.analysis.TradingDiscipline
+import com.workbuddy.ashare.monitor.domain.analysis.LandmineType
+import com.workbuddy.ashare.monitor.domain.analysis.FakeSignalType
 import java.io.File
 
 /**
@@ -183,7 +187,75 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
                 }
                 Spacer(Modifier.height(6.dp))
                 if (st.holdings.isEmpty()) EmptyHint("拍照或选择持仓截图开始")
-                else st.holdings.forEach { h -> HoldingRow(h, st.quotes[h.code], vm) }
+                else st.holdings.forEach { h ->
+                    HoldingRow(h, st.quotes[h.code], vm)
+                    val diag = st.stockDiagnosis[h.code]
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        GhostButton(
+                            if (st.diagnosingCode == h.code) "诊断中…" else if (diag != null) "重新排雷识假" else "财报排雷·技术识假",
+                            { if (st.diagnosingCode != h.code) vm.diagnoseStock(h.code) }
+                        )
+                    }
+                    if (diag != null) StockDiagnosisCard(diag)
+                }
+            }
+        }
+
+        // ②-B 仓位保命诊断（持仓真实算术：单票占比 / 止损线 / 集中度）
+        item {
+            val priceMap = st.holdings.associate { h -> h.code to (st.quotes[h.code]?.price ?: h.cost) }
+            val safety = PositionSafetyEngine.evaluate(st.holdings, priceMap, stopLossPct = 8.0)
+            SectionCard(accent = FinColors.Down) {
+                SectionTitle("仓位保命诊断", FinColors.Down)
+                Text("单票≤20% · 止损线-8% · 集中度——护本金优先于博收益",
+                    color = FinColors.Faint, fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                if (st.holdings.isEmpty()) {
+                    EmptyHint("导入持仓后显示仓位风险诊断")
+                } else {
+                    safety.items.sortedByDescending { it.weightPct }.forEach { it2 ->
+                        val warn = it2.overLimit || it2.stopLossTriggered
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(it2.name, color = FinColors.Text, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Tag("占比 ${it2.weightPct.toInt()}%", if (it2.overLimit) FinColors.Up else FinColors.Down)
+                            Spacer(Modifier.width(4.dp))
+                            Tag("止损 ${it2.stopLossPrice}", if (it2.stopLossTriggered) FinColors.Up else FinColors.Faint)
+                        }
+                        Text("现价盈亏 ${it2.lossPct}% · 止损线=${it2.stopLossPrice}" +
+                            (if (it2.stopLossTriggered) " ⚠已跌破，机械执行" else ""),
+                            color = if (it2.stopLossTriggered) FinColors.Up else FinColors.Faint, fontSize = 10.sp)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    safety.notes.forEach { note ->
+                        Text("· $note", color = FinColors.Gold, fontSize = 11.sp, lineHeight = 15.sp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(safety.caveat, color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+            }
+        }
+
+        // ②-C 交易纪律自查清单（App 无交易流水，诚实标注为行为清单）
+        item {
+            var show by remember { mutableStateOf(false) }
+            SectionCard(accent = FinColors.Gold) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle("交易纪律 · 反脆弱", FinColors.Gold)
+                    GhostButton(if (show) "收起" else "查看", { show = !show })
+                }
+                if (show) {
+                    Spacer(Modifier.height(6.dp))
+                    TradingDiscipline.checklist().forEach { d ->
+                        Text("▪ ${d.title}", color = FinColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("   ${d.rule}", color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+                        Text("   依据：${d.basis}", color = FinColors.Gold, fontSize = 10.sp, lineHeight = 14.sp)
+                        Spacer(Modifier.height(5.dp))
+                    }
+                    Text(TradingDiscipline.disclaimer, color = FinColors.Faint, fontSize = 10.sp, lineHeight = 14.sp)
+                }
             }
         }
 
@@ -496,6 +568,43 @@ private fun CandidateEditor(h: Holding, idx: Int, vm: PortfolioViewModel, tf: Te
                 onValueChange = { vm.updateCandidate(idx, h.copy(cost = it.toDoubleOrNull() ?: 0.0)) },
                 label = { Text("成本", fontSize = 10.sp) }, modifier = Modifier.weight(1f), singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), colors = tf)
+        }
+    }
+}
+
+/** 个股实战诊断卡：财报排雷 + 技术识假（真实数据 + 诚实边界）。 */
+@Composable
+private fun StockDiagnosisCard(d: StockDiagnosis) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)
+        .clip(RoundedCornerShape(10.dp)).background(FinColors.Surface2).padding(10.dp)) {
+        Text("${d.name} · 实战诊断 ${d.asOf}", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        d.landmine?.let { lm ->
+            Spacer(Modifier.height(6.dp))
+            val riskColor = when (lm.riskLevel) { "高" -> FinColors.Up; "中" -> FinColors.Orange; else -> FinColors.Down }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("财报排雷", color = FinColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(6.dp))
+                Tag("风险:${lm.riskLevel}", riskColor)
+            }
+            lm.details.forEach { Text("· $it", color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp) }
+            Text(lm.caveat, color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        }
+        d.fakeSignal?.let { fs ->
+            Spacer(Modifier.height(6.dp))
+            val fakeColor = if (fs.type == FakeSignalType.疑似假突破) FinColors.Up else FinColors.Down
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("技术识假", color = FinColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(6.dp))
+                Tag(when (fs.type) { FakeSignalType.疑似假突破 -> "疑似假突破"; FakeSignalType.洗盘观察 -> "洗盘观察"; else -> "趋势延续" }, fakeColor)
+            }
+            Text(fs.advice, color = FinColors.Muted, fontSize = 10.sp, lineHeight = 14.sp)
+            if (fs.hitConditions.isNotEmpty()) Text("命中：${fs.hitConditions.joinToString(" + ")}", color = FinColors.Gold, fontSize = 10.sp)
+            Text(fs.l2Note, color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+            Text(fs.caveat, color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
+        }
+        if (d.error.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text("数据提示：${d.error}（缺失项不编造）", color = FinColors.Orange, fontSize = 10.sp, lineHeight = 14.sp)
         }
     }
 }

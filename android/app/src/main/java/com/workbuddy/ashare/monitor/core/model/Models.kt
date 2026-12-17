@@ -1,5 +1,29 @@
 package com.workbuddy.ashare.monitor.core.model
 
+/**
+ * 财报排雷指标（来自东方财富财报接口真实字段）。
+ * 全部可空：任一数据缺失不误判，明确标注数据不足。
+ * @param monetaryFunds 货币资金 MONETARYFUNDS
+ * @param interestBearingDebt 有息负债（由短期借款+长期借款+一年内到期+应付债券等聚合，接口若缺则用估算）
+ * @param totalEquity 归属母公司所有者权益（净资产）TOTAL_EQUITY
+ * @param goodwill 商誉 GOODWILL（null=无商誉）
+ * @param operatingCashFlow 本期经营活动现金流净额 NETCASH_OPERATE_PK
+ * @param prevOperatingCashFlow 上年同期经营活动现金流净额（用于判断"连续两年为负"）
+ */
+data class FinancialMetrics(
+    val code: String = "",
+    val name: String = "",
+    val reportDate: String = "",
+    val monetaryFunds: Double? = null,
+    val interestBearingDebt: Double? = null,
+    val totalEquity: Double? = null,
+    val goodwill: Double? = null,
+    val operatingCashFlow: Double? = null,
+    val prevOperatingCashFlow: Double? = null,
+    val debtRatio: Double? = null,
+    val source: String = "东方财富财报（第三方真实财务数据）"
+)
+
 /** 指数行情（上交所一手源）。 */
 data class IndexQuote(
     val name: String,

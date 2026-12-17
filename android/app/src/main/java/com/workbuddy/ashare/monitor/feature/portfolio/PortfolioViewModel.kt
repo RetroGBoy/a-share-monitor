@@ -27,6 +27,13 @@ import com.workbuddy.ashare.monitor.domain.analysis.boardsByCycle
 import com.workbuddy.ashare.monitor.domain.analysis.CycleBoard
 import com.workbuddy.ashare.monitor.domain.analysis.screenCoreStocks
 import com.workbuddy.ashare.monitor.domain.analysis.CoreStock
+import com.workbuddy.ashare.monitor.domain.analysis.FinancialLandmineEngine
+import com.workbuddy.ashare.monitor.domain.analysis.LandmineVerdict
+import com.workbuddy.ashare.monitor.domain.analysis.TechnicalFakeEngine
+import com.workbuddy.ashare.monitor.domain.analysis.FakeSignalVerdict
+import com.workbuddy.ashare.monitor.core.network.FinancialReportApi
+import com.workbuddy.ashare.monitor.core.network.StockHistoryApi
+import com.workbuddy.ashare.monitor.domain.indicator.Indicators
 import com.workbuddy.ashare.monitor.domain.strategy.PortfolioStrategyResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +76,20 @@ data class PortfolioUiState(
     val monthlyEvents: List<MonthlyEvent> = emptyList(),
     val feedLoading: Boolean = false,
     val feedAsOf: String = "",
+    // 散户实战：财报排雷 + 技术识假（按需联网诊断）
+    val stockDiagnosis: Map<String, StockDiagnosis> = emptyMap(),
+    val diagnosingCode: String? = null,
     val message: String? = null
+)
+
+/** 单只个股的实战诊断结果（真实数据 + 诚实边界）。 */
+data class StockDiagnosis(
+    val code: String,
+    val name: String,
+    val landmine: LandmineVerdict?,
+    val fakeSignal: FakeSignalVerdict?,
+    val asOf: String = "",
+    val error: String = ""
 )
 
 class PortfolioViewModel : ViewModel() {
@@ -149,6 +169,53 @@ class PortfolioViewModel : ViewModel() {
                         monthlyEvents = groupByMonth(relevant),
                         message = "动态资讯刷新失败，展示上次结果：${it.message ?: "未知"}")
                 }
+        }
+    }
+
+    /**
+     * 散户实战诊断：联网拉真实财报(东方财富) + 日线(新浪)，做财报排雷与技术识假。
+     * 全部数据标注来源；失败时明确 error，不编造。
+     */
+    fun diagnoseStock(code: String) {
+        _ui.value = _ui.value.copy(diagnosingCode = code)
+        viewModelScope.launch {
+            var landmine: LandmineVerdict? = null
+            var fake: FakeSignalVerdict? = null
+            var name = code
+            val errs = mutableListOf<String>()
+            // 财报排雷
+            val fin = FinancialReportApi.fetch(code)
+            if (fin != null) {
+                name = fin.name.ifBlank { code }
+                landmine = FinancialLandmineEngine.screen(fin)
+            } else {
+                errs.add("财报数据获取失败")
+            }
+            // 技术识假（真实日线）
+            val kline = StockHistoryApi.dayK(code, datalen = 140)
+            if (kline != null && kline.size >= 61) {
+                val ind = Indicators.compute(kline)
+                val divergence = TechnicalFakeEngine.detectMacdTopDivergence(kline)
+                if (ind != null) {
+                    fake = TechnicalFakeEngine.evaluate(
+                        pos60 = ind.pos60,
+                        macdTopDivergence = divergence,
+                        volRatio = ind.volRatio,
+                        maTurningDown = !ind.maBull && ind.price < ind.ma20
+                    )
+                }
+            } else {
+                errs.add("日线数据不足")
+            }
+            val d = StockDiagnosis(
+                code = code, name = name, landmine = landmine, fakeSignal = fake,
+                asOf = com.workbuddy.ashare.monitor.core.util.Format.nowStamp(),
+                error = errs.joinToString("；")
+            )
+            _ui.value = _ui.value.copy(
+                stockDiagnosis = _ui.value.stockDiagnosis + (code to d),
+                diagnosingCode = null
+            )
         }
     }
 

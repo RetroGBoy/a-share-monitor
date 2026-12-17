@@ -1,26 +1,28 @@
 {
-  "apkVersion": "18",
-  "apkCode": 18,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v18/A-share-monitor-v18.apk",
-  "apkMd5": "e578c1548e1b67b948251c551ae31866",
-  "apkSize": 52581739,
+  "apkVersion": "19",
+  "apkCode": 19,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v19/A-share-monitor-v19.apk",
+  "apkMd5": "9fa1b230944891b514bc862cfb718f84",
+  "apkSize": 52598123,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 19:05:00",
+  "publishedAt": "2026-12-17 23:20:00",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "v18 OTA升级即时性修复：manifest请求带时间戳破raw的CDN缓存，发布后立即可见新版本",
-    "v17 内容重要性分级与反常识推送",
-    "内容分级P0-P3：仅持仓相关紧急/重要事件(P0/P1)通知打断，其余仅看板展示",
-    "反常识信号(严格理论论证)：利好兑现风险/利空出尽机会，遵循Sell on the News(2009)/预期差PEAD/过度反应反转，四条件C1-C4判据，附理论依据与证伪边界",
-    "利空出尽需额外好于预期证据，硬风险(立案/退市)绝不包装为机会；系统中心可开关；179项双变体测试全绿"
+    "v19 散户生存实战体系：识别陷阱 + 保护本金，所有信号为提高生存概率的参考、非确定性建议",
+    "财报排雷：存贷双高/商誉净资产占比>30%/经营现金流连负——东方财富真实财报字段快筛，康美2018复盘判高风险，数据缺失不误判",
+    "技术识假：MACD顶背离用真实日线计算，保守四项共振(高位+背离+缩量+均线拐头)判疑似假突破；大单对倒诚实标注需L2数据",
+    "仓位保命：单票占比/止损线/集中度确定性算术，App不代下单；交易纪律5条反脆弱自查清单",
+    "理论论证+功能说明入库docs/；双变体209项测试全绿",
+    "v18 OTA升级即时性修复：manifest请求带时间戳破raw的CDN缓存",
+    "v17 内容重要性分级与反常识推送"
   ]
 }

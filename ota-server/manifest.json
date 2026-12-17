@@ -1,8 +1,8 @@
 {
-  "apkVersion": "15",
-  "apkCode": 15,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v15/A-share-monitor-v15.apk",
-  "apkMd5": "bccc26ecd17052b166deee33a67ca1dd",
+  "apkVersion": "16",
+  "apkCode": 17,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v16/A-share-monitor-v16.apk",
+  "apkMd5": "af7da9b41a7fe58d3a23380b05aadd7b",
   "apkSize": 52581739,
   "webVersion": "",
   "webUrl": "",
@@ -10,17 +10,16 @@
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 16:45:00",
+  "publishedAt": "2026-12-17 17:16:10",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "【节点建仓策略】13个季节窗口历史倒推回测：18个真实指数+样本内外验证+t检验，策略展示到日历节点目录",
-    "【诚实结论】仅春季躁动(中证500)与年中(创业板)统计显著且样本外稳健，其余样本内过拟合已诚实标注衰减",
-    "【界面】节点展开新增建仓策略区块：方向明确板块+证据强度分级+样本内外数据+边界提示",
-    "【质量】新增5项引擎测试，159项测试双变体全通过",
-    "保留v14安全加固(HTTPS)与v13严谨性增强"
+    "v16 数据真实性与策略有效性复核发版",
+    "联网逐点核验18指数行情数据真实性，13节点策略+12月统计独立复算全部吻合，无杜撰假数字",
+    "修正失真：w5中证500因去极值检验失效(outP=0.048→去最好一年p=0.098)，由STRONG降为MODERATE；仅w9创业板经得起去极值检验保持STRONG",
+    "新增客观稳健性判据dropBestP并在App节点策略卡片展示，证据透明可查"
   ]
 }

@@ -30,6 +30,9 @@ object ServiceLocator {
 
     private fun ctx(): Context = appContext ?: throw IllegalStateException("ServiceLocator 未初始化")
 
+    /** 供需要 Context 的通知/推送组件使用（返回 applicationContext，不持有 Activity）。 */
+    fun applicationContext(): Context = ctx()
+
     fun prefs(): AppPrefs = prefs ?: synchronized(this) {
         AppPrefs(ctx()).also { prefs = it }
     }

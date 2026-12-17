@@ -140,6 +140,36 @@ fun SystemScreen(vm: SystemViewModel) {
             }
         }
 
+        // 内容重要性分级推送
+        item {
+            SectionCard(accent = FinColors.Gold) {
+                SectionTitle("重大内容提醒", FinColors.Gold)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("按重要性推送（仅 P0/P1）", color = FinColors.Text,
+                        fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(
+                        checked = state.contentPushEnabled,
+                        onCheckedChange = { vm.toggleContentPush() }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("反常识信号提示（概率参考）", color = FinColors.Text,
+                        fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(
+                        checked = state.contrarianEnabled,
+                        onCheckedChange = { vm.toggleContrarian() }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("依据内容重要性分级决定是否打断：持仓相关的紧急/重要事件才推送；" +
+                    "反常识信号（利好兑现风险/利空出尽机会）遵循 Sell on the News / 预期差理论，" +
+                    "仅为提高胜率的概率参考，非确定性结论。",
+                    color = FinColors.Faint, fontSize = 10.sp, lineHeight = 15.sp)
+            }
+        }
+
         // 首页自动刷新间隔
         item {
             SectionCard(accent = FinColors.Gold) {

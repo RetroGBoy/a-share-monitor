@@ -21,6 +21,8 @@ data class SystemUiState(
     val serverUrl: String = "",
     val checking: Boolean = false,
     val pushEnabled: Boolean = true,
+    val contentPushEnabled: Boolean = true,
+    val contrarianEnabled: Boolean = true,
     val refreshMs: String = "",
     val downloading: Boolean = false,
     val downloadProgress: Int = 0,
@@ -39,6 +41,8 @@ class SystemViewModel : ViewModel() {
             network = ota.networkStatus(),
             serverUrl = ota.serverUrl(),
             pushEnabled = ServiceLocator.otaPushManager().enabled(),
+            contentPushEnabled = ServiceLocator.prefs().contentPushEnabled(),
+            contrarianEnabled = ServiceLocator.prefs().contrarianEnabled(),
             refreshMs = ServiceLocator.prefs().autoRefreshMs().toString()
         )
     }
@@ -65,6 +69,26 @@ class SystemViewModel : ViewModel() {
         _ui.value = _ui.value.copy(
             pushEnabled = next,
             message = if (next) "实时推送已开启" else "实时推送已关闭（保留定时检查）"
+        )
+    }
+
+    /** 内容重要性分级推送开关：仅 P0/P1 重大内容打断用户。 */
+    fun toggleContentPush() {
+        val next = !_ui.value.contentPushEnabled
+        ServiceLocator.prefs().saveContentPushEnabled(next)
+        _ui.value = _ui.value.copy(
+            contentPushEnabled = next,
+            message = if (next) "重大内容提醒已开启（仅持仓相关 P0/P1）" else "重大内容提醒已关闭"
+        )
+    }
+
+    /** 反常识信号开关：利好兑现风险 / 利空出尽机会的概率提示（非确定性）。 */
+    fun toggleContrarian() {
+        val next = !_ui.value.contrarianEnabled
+        ServiceLocator.prefs().saveContrarianEnabled(next)
+        _ui.value = _ui.value.copy(
+            contrarianEnabled = next,
+            message = if (next) "反常识信号提示已开启（概率参考，非确定性）" else "反常识信号提示已关闭"
         )
     }
 

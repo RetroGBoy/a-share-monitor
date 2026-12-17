@@ -98,6 +98,12 @@ private fun dirOf(s: Int): Direction = when {
 }
 
 /**
+ * 公开方向净分（供重要性/反常识引擎判定"强证据"用，避免重复词表）。
+ * 正=偏多，负=偏空，绝对值越大方向证据越强；|score|>=2 且一手信源视为强证据。
+ */
+fun directionScore(text: String): Int = score(text)
+
+/**
  * 五维影响判定：围绕业务/行业/供应链/基本面/未来预期，结合关键词给出确定方向。
  */
 fun judgeDimensions(text: String, region: String): List<DimensionVerdict> {

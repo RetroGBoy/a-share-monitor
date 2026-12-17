@@ -6,6 +6,7 @@ import com.workbuddy.ashare.monitor.core.model.FeedItem
 import com.workbuddy.ashare.monitor.core.model.IndexQuote
 import com.workbuddy.ashare.monitor.data.repository.INDEX_CODES
 import com.workbuddy.ashare.monitor.di.ServiceLocator
+import com.workbuddy.ashare.monitor.feature.alert.ContentPushDispatcher
 import com.workbuddy.ashare.monitor.domain.analysis.AuthorityNode
 import com.workbuddy.ashare.monitor.domain.analysis.NodeCategory
 import com.workbuddy.ashare.monitor.domain.analysis.buildAuthorityCalendar
@@ -70,6 +71,13 @@ class CalendarViewModel : ViewModel() {
                 .onSuccess { list ->
                     _ui.value = _ui.value.copy(news = list, newsLoading = false,
                         newsAsOf = com.workbuddy.ashare.monitor.core.util.Format.nowStamp())
+                    // 内容重要性分级推送：仅 P0/P1 打断用户，反常识信号按配置改写文案。
+                    // 推送失败绝不影响资讯展示（通知权限未授予时静默跳过）。
+                    runCatching {
+                        ContentPushDispatcher.dispatch(
+                            ServiceLocator.applicationContext(), ServiceLocator.prefs(), list
+                        )
+                    }
                 }
                 .onFailure {
                     _ui.value = _ui.value.copy(news = feedRepo.cached(), newsLoading = false)

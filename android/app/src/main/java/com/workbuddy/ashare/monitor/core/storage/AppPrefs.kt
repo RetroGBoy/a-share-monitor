@@ -46,6 +46,12 @@ class AppPrefs(context: Context) {
         const val KEY_LAST_SEQUENCE = "ota_last_sequence"
         const val KEY_AUTO_REFRESH_MS = "auto_refresh_ms"
         const val AUTO_REFRESH_DEFAULT_MS = 3000L
+        /** 内容重要性分级推送：是否启用、反常识信号、每次最多推送条数、已推送去重集合。 */
+        const val KEY_CONTENT_PUSH_ENABLED = "content_push_enabled"
+        const val KEY_CONTRARIAN_ENABLED = "contrarian_enabled"
+        const val KEY_CONTENT_PUSH_MAX = "content_push_max"
+        const val KEY_PUSHED_KEYS = "pushed_keys"
+        const val CONTENT_PUSH_DEFAULT_MAX = 3
         /** 交易所行情快照约 2–3 秒更新一次；低于 1 秒拿不到新数据且易被限流，故设软下限。 */
         const val AUTO_REFRESH_MIN_MS = 1000L
 
@@ -68,5 +74,25 @@ class AppPrefs(context: Context) {
         val clamped = clampRefresh(ms)
         putString(KEY_AUTO_REFRESH_MS, clamped.toString())
         return clamped
+    }
+
+    // ===== 内容重要性分级推送配置 =====
+    fun contentPushEnabled(): Boolean = get(KEY_CONTENT_PUSH_ENABLED, Boolean::class.java, true) ?: true
+    fun saveContentPushEnabled(enabled: Boolean) = put(KEY_CONTENT_PUSH_ENABLED, enabled)
+
+    fun contrarianEnabled(): Boolean = get(KEY_CONTRARIAN_ENABLED, Boolean::class.java, true) ?: true
+    fun saveContrarianEnabled(enabled: Boolean) = put(KEY_CONTRARIAN_ENABLED, enabled)
+
+    fun contentPushMax(): Int {
+        val raw = getString(KEY_CONTENT_PUSH_MAX, CONTENT_PUSH_DEFAULT_MAX.toString())
+        return raw.toIntOrNull()?.coerceIn(1, 10) ?: CONTENT_PUSH_DEFAULT_MAX
+    }
+    fun saveContentPushMax(max: Int) = putString(KEY_CONTENT_PUSH_MAX, max.coerceIn(1, 10).toString())
+
+    /** 已推送内容 key 集合（去重用，上限 300 条防无限增长）。 */
+    fun pushedKeys(): Set<String> = getObj<Set<String>>(KEY_PUSHED_KEYS) ?: emptySet()
+    fun markPushed(keys: Set<String>) {
+        val merged = (pushedKeys() + keys).toList().takeLast(300).toSet()
+        put(KEY_PUSHED_KEYS, merged)
     }
 }

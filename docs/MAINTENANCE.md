@@ -203,6 +203,8 @@ python3 finalize_node_strategies.py    # 权威固化（改判据后用，自动
 
 - `README.md` — 项目概览、数据原则、OTA 结论
 - `docs/MAINTENANCE.md`（本文件）— **环境与维护手册**（换模型/换数据源/发版入口）
+- `docs/反常识投资信号_理论论证.md` — 反常识信号理论链（Sell on the News/PEAD/反转）与证伪边界
+- `docs/内容重要性分级与推送说明.md` — P0–P3 分级、C1–C4 判据、推送编排与开关说明
 - `原生架构说明.md` — 原生架构说明
 - `APK安装说明.md` — 安装指引
 - `docs/A股全景监测_数据真实性与策略有效性复核报告.md` — 数据真伪核验与去极值修正证据链

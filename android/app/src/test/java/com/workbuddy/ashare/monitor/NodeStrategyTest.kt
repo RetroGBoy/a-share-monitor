@@ -44,12 +44,33 @@ class NodeStrategyTest {
     }
 
     @Test
-    fun `w5和w9样本外稳健节点被标记为强证据`() {
-        for (wid in listOf("w5", "w9")) {
-            val v = NodeStrategyEngine.verdict(root, wid)
-            assertEquals("$wid 应为强证据", "STRONG", v.grade)
-            assertTrue("$wid 样本外超额应为正", v.outExcess > 0)
-            assertTrue("$wid 提示应含统计边界", v.note.contains("样本外") || v.note.contains("非确定性") || v.note.contains("参考"))
+    fun `仅有w9经得起去极值检验为STRONG_w5因去极值失效降为MODERATE`() {
+        // w9 创业板：outP=0.016 且去最好一年 dropBestP=0.0336，稳健 → STRONG
+        val w9 = NodeStrategyEngine.verdict(root, "w9")
+        assertEquals("w9 应为强证据", "STRONG", w9.grade)
+        assertTrue("w9 样本外超额应为正", w9.outExcess > 0)
+        assertTrue("w9 证据应含去极值稳健标注", w9.evidence.contains("去极值") || w9.evidence.contains("稳健"))
+        assertNotNull("w9 应透传 dropBestP", w9.dropBestP)
+        assertTrue("w9 去极值 p 应 <0.05", w9.dropBestP!! < 0.05)
+        assertTrue("w9 证据文案应显示去极值 p 值", w9.evidence.contains("去最好一年后 p="))
+
+        // w5 中证500：outP=0.0479 压线显著，但去最好一年 dropBestP=0.0977 失效 → 必须降级
+        val w5 = NodeStrategyEngine.verdict(root, "w5")
+        assertEquals("w5 去极值后失效，应降为 MODERATE 而非 STRONG", "MODERATE", w5.grade)
+        assertTrue("w5 样本外超额仍为正", w5.outExcess > 0)
+        assertTrue("w5 提示应含统计边界", w5.note.contains("参考") || w5.note.contains("显著性"))
+
+        // 任一节点若被标 STRONG，其底层 dropBestP 必须 < 0.05（客观判据不可违反）
+        val ns = root.getAsJsonObject("nodeStrategies")
+        for (el in ns.getAsJsonArray("items")) {
+            val o = el.asJsonObject
+            val p = o.getAsJsonObject("primary")
+            val grade = p.get("grade")?.takeUnless { it.isJsonNull }?.asString ?: ""
+            if (grade == "STRONG") {
+                val drop = p.get("dropBestP")?.takeUnless { it.isJsonNull }?.asDouble
+                assertNotNull("STRONG 节点必须含 dropBestP 字段", drop)
+                assertTrue("${o.get("wid").asString} 标 STRONG 但去极值不显著", drop!! < 0.05)
+            }
         }
     }
 

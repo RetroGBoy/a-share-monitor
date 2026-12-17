@@ -11,7 +11,8 @@ import com.google.gson.JsonObject
  *
  * 金融严谨性纪律：
  * - 方向明确（用户要求不要"中性待核查"）：每个节点都给出具体板块/指数。
- * - 但证据强度诚实分级：STRONG（样本外稳健且显著）/ MODERATE（弱稳健）/ WEAK（样本外衰减）。
+ * - 但证据强度诚实分级：STRONG（样本外显著且经得起去极值检验）/ MODERATE（弱稳健）/ WEAK（样本外衰减）。
+ * - STRONG 客观判据：outP<0.05 且 dropBestP<0.05（去掉超额最高一年后仍显著），杜绝"压线显著"被包装成稳健。
  * - WEAK 明确提示"仅观察、勿据此重仓"，绝不把样本内过拟合包装成确定性规律。
  */
 object NodeStrategyEngine {
@@ -29,6 +30,7 @@ object NodeStrategyEngine {
         val outExcess: Double,
         val outWin: Double,
         val outP: Double?,
+        val dropBestP: Double? = null,   // 去掉超额最高一年后的 t 检验 p 值，STRONG 判据
         val alts: List<String> = emptyList(),
     )
 
@@ -65,6 +67,7 @@ object NodeStrategyEngine {
         val outEx = p.d("outExcess")
         val outWin = p.d("outWin")
         val outP = p.dn("outP")
+        val dropBestP = p.dn("dropBestP")
         val window = item.s("window")
         val caveat = ns.s("caveat")
 
@@ -75,9 +78,11 @@ object NodeStrategyEngine {
         }
 
         val evidence = when (grade) {
-            "STRONG" -> "样本外稳健 · 超额 ${fmtPct(outEx)} · 胜率 ${outWin.toInt()}%" +
-                (outP?.let { " · p=${String.format("%.3f", it)}" } ?: "")
-            "MODERATE" -> "弱稳健参考 · 样本外超额 ${fmtPct(outEx)} · 胜率 ${outWin.toInt()}%"
+            "STRONG" -> "样本外稳健(经去极值检验) · 超额 ${fmtPct(outEx)} · 胜率 ${outWin.toInt()}%" +
+                (outP?.let { " · p=${String.format("%.3f", it)}" } ?: "") +
+                (dropBestP?.let { " · 去最好一年后 p=${String.format("%.3f", it)}" } ?: "")
+            "MODERATE" -> "弱稳健参考(${if (outP != null && outP < 0.05) "压线显著但去极值失效" else "超额为正"}) · 样本外超额 ${fmtPct(outEx)} · 胜率 ${outWin.toInt()}%" +
+                (dropBestP?.let { " · 去最好一年后 p=${String.format("%.3f", it)}" } ?: "")
             else -> "样本内强/样本外衰减 · 样本外超额 ${fmtPct(outEx)}"
         }
 
@@ -95,7 +100,8 @@ object NodeStrategyEngine {
         return NodeStrategyVerdict(
             wid = wid, style = style, index = index, window = window,
             headline = headline, evidence = evidence, note = note, grade = grade,
-            inExcess = inEx, outExcess = outEx, outWin = outWin, outP = outP, alts = alts,
+            inExcess = inEx, outExcess = outEx, outWin = outWin, outP = outP,
+            dropBestP = dropBestP, alts = alts,
         )
     }
 

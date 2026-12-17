@@ -1,0 +1,964 @@
+{
+  "w1": {
+    "title": "机构算年终账",
+    "buy": [
+      11,
+      20
+    ],
+    "sell": [
+      12,
+      31
+    ],
+    "nature": "节点前建仓-年末",
+    "candidates": [
+      {
+        "code": "sh000038",
+        "name": "上证金融",
+        "style": "金融",
+        "in_excess": 7.92,
+        "in_win": 57.1,
+        "out_excess": -0.59,
+        "out_win": 36.4,
+        "out_p": 0.5756,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000934",
+        "name": "中证金融",
+        "style": "金融",
+        "in_excess": 6.75,
+        "in_win": 57.1,
+        "out_excess": -1.13,
+        "out_win": 27.3,
+        "out_p": 0.1943,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": 3.01,
+        "in_win": 58.3,
+        "out_excess": 0.4,
+        "out_win": 36.4,
+        "out_p": 0.5325,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.99,
+        "in_win": 64.3,
+        "out_excess": -0.04,
+        "out_win": 36.4,
+        "out_p": 0.9211,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000928",
+        "name": "中证能源",
+        "style": "周期",
+        "in_excess": -1.87,
+        "in_win": 28.6,
+        "out_excess": 0.03,
+        "out_win": 45.5,
+        "out_p": 0.9798,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w2": {
+    "title": "排名落定·获利了结",
+    "buy": [
+      12,
+      31
+    ],
+    "sell": [
+      1,
+      15
+    ],
+    "nature": "节点前建仓-年初",
+    "candidates": [
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 2.51,
+        "in_win": 63.6,
+        "out_excess": 0.32,
+        "out_win": 40.0,
+        "out_p": 0.7318,
+        "out_n": 10,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.9,
+        "in_win": 64.3,
+        "out_excess": 0.35,
+        "out_win": 70.0,
+        "out_p": 0.3973,
+        "out_n": 10,
+        "robust": true
+      },
+      {
+        "code": "sz399006",
+        "name": "创业板指",
+        "style": "成长",
+        "in_excess": 0.61,
+        "in_win": 50.0,
+        "out_excess": -0.67,
+        "out_win": 40.0,
+        "out_p": 0.5499,
+        "out_n": 10,
+        "robust": false
+      },
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": 0.54,
+        "in_win": 58.3,
+        "out_excess": 0.52,
+        "out_win": 60.0,
+        "out_p": 0.3523,
+        "out_n": 10,
+        "robust": true
+      },
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 0.47,
+        "in_win": 57.1,
+        "out_excess": -0.61,
+        "out_win": 30.0,
+        "out_p": 0.4882,
+        "out_n": 10,
+        "robust": false
+      }
+    ]
+  },
+  "w3": {
+    "title": "业绩预告强制披露",
+    "buy": [
+      1,
+      5
+    ],
+    "sell": [
+      1,
+      31
+    ],
+    "nature": "节点前建仓-预告窗",
+    "candidates": [
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 3.73,
+        "in_win": 81.8,
+        "out_excess": -1.17,
+        "out_win": 36.4,
+        "out_p": 0.3726,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 2.83,
+        "in_win": 66.7,
+        "out_excess": -1.75,
+        "out_win": 18.2,
+        "out_p": 0.2131,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 1.0,
+        "in_win": 64.3,
+        "out_excess": 0.65,
+        "out_win": 81.8,
+        "out_p": 0.1377,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": 0.24,
+        "in_win": 41.7,
+        "out_excess": 1.32,
+        "out_win": 72.7,
+        "out_p": 0.1171,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000934",
+        "name": "中证金融",
+        "style": "金融",
+        "in_excess": -0.85,
+        "in_win": 33.3,
+        "out_excess": 1.4,
+        "out_win": 72.7,
+        "out_p": 0.2522,
+        "out_n": 11,
+        "robust": true
+      }
+    ]
+  },
+  "w4": {
+    "title": "春季躁动启动",
+    "buy": [
+      1,
+      20
+    ],
+    "sell": [
+      2,
+      28
+    ],
+    "nature": "节点前建仓-躁动",
+    "candidates": [
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 4.85,
+        "in_win": 81.8,
+        "out_excess": 1.37,
+        "out_win": 63.6,
+        "out_p": 0.0383,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 2.38,
+        "in_win": 83.3,
+        "out_excess": -0.5,
+        "out_win": 54.5,
+        "out_p": 0.6711,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 1.25,
+        "in_win": 66.7,
+        "out_excess": -0.26,
+        "out_win": 45.5,
+        "out_p": 0.6129,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.91,
+        "in_win": 78.6,
+        "out_excess": -0.36,
+        "out_win": 36.4,
+        "out_p": 0.477,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000934",
+        "name": "中证金融",
+        "style": "金融",
+        "in_excess": -0.4,
+        "in_win": 33.3,
+        "out_excess": -1.36,
+        "out_win": 36.4,
+        "out_p": 0.1492,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w5": {
+    "title": "躁动主升·领涨线",
+    "buy": [
+      2,
+      1
+    ],
+    "sell": [
+      3,
+      10
+    ],
+    "nature": "节点前建仓-主升",
+    "candidates": [
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 6.6,
+        "in_win": 90.9,
+        "out_excess": 2.51,
+        "out_win": 63.6,
+        "out_p": 0.0479,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 4.69,
+        "in_win": 85.7,
+        "out_excess": -1.27,
+        "out_win": 45.5,
+        "out_p": 0.3916,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 2.47,
+        "in_win": 50.0,
+        "out_excess": 0.11,
+        "out_win": 45.5,
+        "out_p": 0.9445,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.4,
+        "in_win": 64.3,
+        "out_excess": -1.1,
+        "out_win": 27.3,
+        "out_p": 0.0749,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000928",
+        "name": "中证能源",
+        "style": "周期",
+        "in_excess": -0.07,
+        "in_win": 50.0,
+        "out_excess": 1.44,
+        "out_win": 54.5,
+        "out_p": 0.5993,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w6": {
+    "title": "政策落地·见顶回落",
+    "buy": [
+      3,
+      1
+    ],
+    "sell": [
+      3,
+      31
+    ],
+    "nature": "节点前建仓-两会",
+    "candidates": [
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 1.28,
+        "in_win": 54.5,
+        "out_excess": -0.05,
+        "out_win": 36.4,
+        "out_p": 0.9589,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000038",
+        "name": "上证金融",
+        "style": "金融",
+        "in_excess": 0.84,
+        "in_win": 71.4,
+        "out_excess": -0.7,
+        "out_win": 36.4,
+        "out_p": 0.3618,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000934",
+        "name": "中证金融",
+        "style": "金融",
+        "in_excess": 0.64,
+        "in_win": 66.7,
+        "out_excess": -0.78,
+        "out_win": 36.4,
+        "out_p": 0.2747,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.02,
+        "in_win": 50.0,
+        "out_excess": -0.73,
+        "out_win": 27.3,
+        "out_p": 0.0988,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": -0.05,
+        "in_win": 58.3,
+        "out_excess": -1.18,
+        "out_win": 18.2,
+        "out_p": 0.0201,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w7": {
+    "title": "业绩验证·预期切换",
+    "buy": [
+      4,
+      1
+    ],
+    "sell": [
+      4,
+      30
+    ],
+    "nature": "节点前建仓-业绩",
+    "candidates": [
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": 0.78,
+        "in_win": 58.3,
+        "out_excess": 0.87,
+        "out_win": 72.7,
+        "out_p": 0.1461,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.38,
+        "in_win": 50.0,
+        "out_excess": 0.42,
+        "out_win": 63.6,
+        "out_p": 0.3318,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 0.22,
+        "in_win": 45.5,
+        "out_excess": -0.74,
+        "out_win": 36.4,
+        "out_p": 0.4177,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 0.17,
+        "in_win": 57.1,
+        "out_excess": 1.87,
+        "out_win": 81.8,
+        "out_p": 0.1959,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 0.03,
+        "in_win": 16.7,
+        "out_excess": 0.04,
+        "out_win": 45.5,
+        "out_p": 0.9795,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w8": {
+    "title": "政策落地·业绩真空",
+    "buy": [
+      5,
+      1
+    ],
+    "sell": [
+      5,
+      31
+    ],
+    "nature": "节点前建仓-真空",
+    "candidates": [
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 5.77,
+        "in_win": 83.3,
+        "out_excess": -0.35,
+        "out_win": 45.5,
+        "out_p": 0.786,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 3.95,
+        "in_win": 81.8,
+        "out_excess": -0.71,
+        "out_win": 45.5,
+        "out_p": 0.2875,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 1.05,
+        "in_win": 57.1,
+        "out_excess": 1.25,
+        "out_win": 45.5,
+        "out_p": 0.5012,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.32,
+        "in_win": 57.1,
+        "out_excess": -0.08,
+        "out_win": 36.4,
+        "out_p": 0.8919,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000934",
+        "name": "中证金融",
+        "style": "金融",
+        "in_excess": -1.33,
+        "in_win": 50.0,
+        "out_excess": -0.78,
+        "out_win": 45.5,
+        "out_p": 0.4967,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w9": {
+    "title": "年中考核·资金拐点",
+    "buy": [
+      6,
+      1
+    ],
+    "sell": [
+      6,
+      30
+    ],
+    "nature": "节点前建仓-年中",
+    "candidates": [
+      {
+        "code": "sh000038",
+        "name": "上证金融",
+        "style": "金融",
+        "in_excess": 2.04,
+        "in_win": 57.1,
+        "out_excess": -0.74,
+        "out_win": 36.4,
+        "out_p": 0.4093,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 1.42,
+        "in_win": 42.9,
+        "out_excess": -0.95,
+        "out_win": 54.5,
+        "out_p": 0.6518,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sz399006",
+        "name": "创业板指",
+        "style": "成长",
+        "in_excess": 1.28,
+        "in_win": 66.7,
+        "out_excess": 3.86,
+        "out_win": 81.8,
+        "out_p": 0.016,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 0.85,
+        "in_win": 66.7,
+        "out_excess": 1.12,
+        "out_win": 45.5,
+        "out_p": 0.4725,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": 0.79,
+        "in_win": 50.0,
+        "out_excess": 0.42,
+        "out_win": 54.5,
+        "out_p": 0.5422,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w10": {
+    "title": "中报预告·年中定调",
+    "buy": [
+      7,
+      1
+    ],
+    "sell": [
+      7,
+      31
+    ],
+    "nature": "节点前建仓-中报预告",
+    "candidates": [
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 2.77,
+        "in_win": 83.3,
+        "out_excess": 0.38,
+        "out_win": 54.5,
+        "out_p": 0.8541,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 1.49,
+        "in_win": 85.7,
+        "out_excess": 0.52,
+        "out_win": 36.4,
+        "out_p": 0.8222,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 1.24,
+        "in_win": 63.6,
+        "out_excess": -0.17,
+        "out_win": 45.5,
+        "out_p": 0.891,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sz399006",
+        "name": "创业板指",
+        "style": "成长",
+        "in_excess": 0.53,
+        "in_win": 50.0,
+        "out_excess": -0.99,
+        "out_win": 45.5,
+        "out_p": 0.6193,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": 0.3,
+        "in_win": 57.1,
+        "out_excess": -0.24,
+        "out_win": 45.5,
+        "out_p": 0.6037,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w11": {
+    "title": "中报密集·景气重估",
+    "buy": [
+      8,
+      1
+    ],
+    "sell": [
+      8,
+      31
+    ],
+    "nature": "节点前建仓-中报密集",
+    "candidates": [
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 4.76,
+        "in_win": 71.4,
+        "out_excess": -0.65,
+        "out_win": 54.5,
+        "out_p": 0.703,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 2.88,
+        "in_win": 57.1,
+        "out_excess": -2.17,
+        "out_win": 36.4,
+        "out_p": 0.2147,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sz399006",
+        "name": "创业板指",
+        "style": "成长",
+        "in_excess": 1.6,
+        "in_win": 66.7,
+        "out_excess": -0.34,
+        "out_win": 27.3,
+        "out_p": 0.873,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 1.06,
+        "in_win": 72.7,
+        "out_excess": 0.56,
+        "out_win": 54.5,
+        "out_p": 0.416,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": -0.21,
+        "in_win": 50.0,
+        "out_excess": -0.37,
+        "out_win": 54.5,
+        "out_p": 0.6144,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w12": {
+    "title": "季末调仓·旺季验证",
+    "buy": [
+      9,
+      1
+    ],
+    "sell": [
+      9,
+      30
+    ],
+    "nature": "节点前建仓-季末",
+    "candidates": [
+      {
+        "code": "sh000933",
+        "name": "中证医药",
+        "style": "医药",
+        "in_excess": 2.32,
+        "in_win": 85.7,
+        "out_excess": 0.98,
+        "out_win": 54.5,
+        "out_p": 0.3628,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sz399006",
+        "name": "创业板指",
+        "style": "成长",
+        "in_excess": 1.49,
+        "in_win": 50.0,
+        "out_excess": 1.3,
+        "out_win": 54.5,
+        "out_p": 0.5787,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000036",
+        "name": "上证消费",
+        "style": "消费",
+        "in_excess": 0.59,
+        "in_win": 42.9,
+        "out_excess": 1.62,
+        "out_win": 54.5,
+        "out_p": 0.2842,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000905",
+        "name": "中证500",
+        "style": "中盘",
+        "in_excess": 0.31,
+        "in_win": 63.6,
+        "out_excess": 0.24,
+        "out_win": 45.5,
+        "out_p": 0.7963,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": -0.16,
+        "in_win": 35.7,
+        "out_excess": 0.17,
+        "out_win": 45.5,
+        "out_p": 0.7419,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  },
+  "w13": {
+    "title": "三季报·政策窗口",
+    "buy": [
+      10,
+      8
+    ],
+    "sell": [
+      10,
+      31
+    ],
+    "nature": "节点前建仓-三季报",
+    "candidates": [
+      {
+        "code": "sh000934",
+        "name": "中证金融",
+        "style": "金融",
+        "in_excess": 1.49,
+        "in_win": 85.7,
+        "out_excess": 0.48,
+        "out_win": 54.5,
+        "out_p": 0.6227,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000038",
+        "name": "上证金融",
+        "style": "金融",
+        "in_excess": 1.19,
+        "in_win": 71.4,
+        "out_excess": 1.2,
+        "out_win": 72.7,
+        "out_p": 0.2839,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000016",
+        "name": "上证50",
+        "style": "大盘价值",
+        "in_excess": 0.5,
+        "in_win": 75.0,
+        "out_excess": 0.14,
+        "out_win": 63.6,
+        "out_p": 0.8839,
+        "out_n": 11,
+        "robust": true
+      },
+      {
+        "code": "sh000928",
+        "name": "中证能源",
+        "style": "周期",
+        "in_excess": 0.35,
+        "in_win": 42.9,
+        "out_excess": -1.21,
+        "out_win": 27.3,
+        "out_p": 0.4957,
+        "out_n": 11,
+        "robust": false
+      },
+      {
+        "code": "sh000300",
+        "name": "沪深300",
+        "style": "大盘",
+        "in_excess": -0.15,
+        "in_win": 21.4,
+        "out_excess": -0.35,
+        "out_win": 45.5,
+        "out_p": 0.578,
+        "out_n": 11,
+        "robust": false
+      }
+    ]
+  }
+}

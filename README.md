@@ -2,8 +2,10 @@
 
 > **仓库**：https://github.com/RetroGBoy/a-share-monitor
 > **下载页**：https://retrogboy.github.io/a-share-monitor/
-> **APK 下载**：https://github.com/RetroGBoy/a-share-monitor/releases/download/v12/A-share-monitor-v12.apk
-> **当前版本**：v12（versionCode=12）｜源码在 v12 基础上含严谨性修复（决策引擎伪确定性、并发链路、轮询防叠加）
+> **APK 下载**：https://github.com/RetroGBoy/a-share-monitor/releases/download/v16/A-share-monitor-v16.apk
+> **当前版本**：v16（versionCode=16）｜节点建仓策略加入去极值稳健性判据；数据真实性已联网逐点复核
+>
+> 🛠 **后期维护 / 换模型 / 换数据源 / 发版**：请看 [**环境与维护手册 docs/MAINTENANCE.md**](docs/MAINTENANCE.md)（环境版本、工具链、代码地图、可替换点、发版 SOP、坑位清单全在里面）
 
 纯原生 Kotlin + Jetpack Compose（Material 3）实现的财经监测 APK，**无 WebView、无 Capacitor**。覆盖 13 大模块：实时行情、预警、财经日历、个股体检、政策归因、板块/产业筛选、策略引擎、康波周期、系统中心等。
 
@@ -30,6 +32,9 @@
 │   ├── test_push.py     # 端到端推送链路自测
 │   └── manifest.json    # 版本清单（版本号与 APK 对齐）
 ├── releases/            # 本地暂存已签名 APK（不入库，走 GitHub Releases）
+├── docs/
+│   ├── MAINTENANCE.md   # ★ 环境与维护手册（换模型/换数据源/发版SOP/坑位）
+│   └── index.html       # GitHub Pages 下载页
 ├── 原生架构说明.md
 └── APK安装说明.md
 ```
@@ -50,7 +55,7 @@ apksigner sign --ks <your.keystore> aligned.apk
 cd android
 ./gradlew testDebugUnitTest     # debug 变体
 ./gradlew testReleaseUnitTest   # release 变体（ComposeTestActivity 已在 main sourceSet 声明）
-# 当前：152 个测试全通过（领域逻辑 / Compose 渲染 / OTA 协议 / 决策引擎 / 五维独立性 /
+# 当前：159 个测试全通过（领域逻辑 / Compose 渲染 / OTA 协议 / 决策引擎 / 五维独立性 /
 #        并发链路 / 轮询守卫 / 持仓组合策略 / 网络报文解析 / 数据缺失显式化 等）
 # 注意：不要用 `./gradlew test`（无变体后缀），ComposeRenderTest 需变体 classpath。
 ```

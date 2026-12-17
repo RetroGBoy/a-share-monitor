@@ -1,21 +1,36 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ===== A股全景监测 混淆保留规则 =====
+# 项目大量使用 Gson 反射、Compose、WorkManager、ML Kit、通知/OTA，需保留相关类成员。
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# --- Gson 数据模型：保留所有字段名与构造器，避免反射反序列化失效 ---
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.workbuddy.ashare.monitor.core.model.** { *; }
+-keep class com.google.gson.** { *; }
+-keepclassmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# --- Kotlin data class / 反射 ---
+-keep class kotlin.Metadata { *; }
+-keepclassmembers class **$$serializer { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# --- Compose ---
+-keep class androidx.compose.** { *; }
+-dontwarn androidx.compose.**
+
+# --- WorkManager（按类名反射实例化 Worker）---
+-keep class * extends androidx.work.Worker { <init>(...); }
+-keep class * extends androidx.work.CoroutineWorker { <init>(...); }
+-keep class com.workbuddy.ashare.monitor.ota.** { *; }
+
+# --- ML Kit ---
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+
+# --- OkHttp / coroutines ---
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn kotlinx.coroutines.**
+
+# --- 保留行号便于崩溃排查 ---
+-keepattributes SourceFile,LineNumberTable

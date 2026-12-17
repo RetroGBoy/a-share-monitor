@@ -16,8 +16,8 @@ import java.util.concurrent.TimeUnit
 object SseApi {
     private const val BASE = "https://yunhq.sse.com.cn:32042"
     private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
         .build()
     private val gson = Gson()
 

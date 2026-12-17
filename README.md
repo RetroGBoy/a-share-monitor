@@ -1,16 +1,18 @@
 # A股全景监测 · 原生 Android 版
 
 > **仓库**：https://github.com/RetroGBoy/a-share-monitor
-> **APK 下载**：https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.2-native-push/A-share-monitor-v3.2.apk
-> **当前版本**：v3.2-native-push（versionCode=5）
+> **下载页**：https://retrogboy.github.io/a-share-monitor/
+> **APK 下载**：https://github.com/RetroGBoy/a-share-monitor/releases/download/v12/A-share-monitor-v12.apk
+> **当前版本**：v12（versionCode=12）｜源码在 v12 基础上含严谨性修复（决策引擎伪确定性、并发链路、轮询防叠加）
 
 纯原生 Kotlin + Jetpack Compose（Material 3）实现的财经监测 APK，**无 WebView、无 Capacitor**。覆盖 13 大模块：实时行情、预警、财经日历、个股体检、政策归因、板块/产业筛选、策略引擎、康波周期、系统中心等。
 
 ## 数据原则
 
-- 行情使用交易所一手源（上交所行情云 `yunhq.sse.com.cn`），策略基于**实时数据**推断，不做历史数据论断。
-- 拿不到的数据明确标注缺失，不使用媒体二次加工数据。
-- 静态规律数据固化在 `android/app/src/main/assets/static_data.json`。
+- 行情使用交易所一手源（上交所行情云 `yunhq.sse.com.cn`），第三方真实行情（腾讯/新浪）兜底并**逐条标注"非交易所一手"**，策略基于**实时数据**推断，不做历史固定结论。
+- 拿不到的数据明确标注缺失，不使用媒体二次加工数据冒充一手。
+- 静态规律数据固化在 `android/app/src/main/assets/static_data.json`。其中的月度/季节"回测"统计经独立历史数据复现核对：数字来源真实，但**2月↔全年相关 0.428 属"部分是整体"的机械相关、非预测因子；月份效应存在样本外失效**，详见《A股全景监测_历史数据验证报告.md》。策略与决策输出仅作提高胜率的决策参考，非确定性投资结论。
+- 批量网络请求已并发化（`core/util/Concurrency.kt` 的 `mapConcurrent`），行情/资讯超时 5/8s；轮询用 `PollGuard` + Mutex 防叠加。
 
 ## 目录结构
 
@@ -46,8 +48,11 @@ apksigner sign --ks <your.keystore> aligned.apk
 
 ```bash
 cd android
-./gradlew testDebugUnitTest
-# 当前：26 个测试（12 领域 + 9 Compose 渲染 + 5 OTA 协议）全通过
+./gradlew testDebugUnitTest     # debug 变体
+./gradlew testReleaseUnitTest   # release 变体（ComposeTestActivity 已在 main sourceSet 声明）
+# 当前：152 个测试全通过（领域逻辑 / Compose 渲染 / OTA 协议 / 决策引擎 / 五维独立性 /
+#        并发链路 / 轮询守卫 / 持仓组合策略 / 网络报文解析 / 数据缺失显式化 等）
+# 注意：不要用 `./gradlew test`（无变体后缀），ComposeRenderTest 需变体 classpath。
 ```
 
 ---
@@ -83,8 +88,8 @@ nohup python3 push_server.py --host 0.0.0.0 --port 8899 > push.log 2>&1 &
 
 **2. APK 放 GitHub Releases（本仓库已完成）**
 
-APK 已上传为 Release `v3.2-native-push`，公开直链：
-`https://github.com/RetroGBoy/a-share-monitor/releases/download/v3.2-native-push/A-share-monitor-v3.2.apk`
+APK 已上传为 Release `v12`，公开直链：
+`https://github.com/RetroGBoy/a-share-monitor/releases/download/v12/A-share-monitor-v12.apk`
 
 > ⚠️ 仓库必须设为 **public**——私有仓库的 Release 直链会返回 404，App 无法匿名下载更新。
 > 发新版时：上传新 APK 到新 Release，再用 `publish.py` 更新清单并广播。

@@ -26,6 +26,12 @@
 
         </activity>
 
+        <!-- 空宿主 Activity：仅供 Robolectric Compose 渲染单测承载，exported=false 不对外暴露 -->
+        <activity
+            android:name="com.workbuddy.ashare.monitor.ComposeTestActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBarLaunch" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

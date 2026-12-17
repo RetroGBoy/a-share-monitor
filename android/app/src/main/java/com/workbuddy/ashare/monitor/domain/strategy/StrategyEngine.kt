@@ -92,7 +92,7 @@ object StrategyEngine {
         "range" -> PositionAdvice("3–5成", "区间操作，高抛低吸", "#F4B942")
         "defend" -> PositionAdvice("1–3成", "控制回撤，降低敞口", "#FF9A3C")
         "avoid" -> PositionAdvice("0–2成", "现金为王，等待右侧信号", "#1DB673")
-        "left" -> PositionAdvice("3–5成分批", "只做左侧试探，严格止损", "#4A90FF")
+        "left" -> PositionAdvice("0–2成观察", "历史回测该状态次日偏弱，仅极小仓试探或空仓等待，严格止损", "#4A90FF")
         else -> PositionAdvice("3–5成", "区间操作", "#F4B942")
     }
 
@@ -102,7 +102,7 @@ object StrategyEngine {
         "range" -> listOf("区间上沿减、下沿加，不追涨杀跌", "控制单一方向暴露", "等待放量选择方向再跟随")
         "defend" -> listOf("降低仓位，保留现金", "反弹至均线压力位减仓", "等待站上MA20再谈加仓")
         "avoid" -> listOf("以观望和现金为主", "不接飞刀，不逆势抄底", "等待缩量企稳 + 放量阳线组合")
-        "left" -> listOf("仅限小仓位分批试探", "等待缩量止跌或政策催化确认", "破前低立即止损，不摊平")
+        "left" -> listOf("历史统计：超跌左侧次日胜率仅约44%、收益偏弱，列为实验性观望状态", "原则上空仓或极小仓试探，等待缩量止跌 + 放量阳线确认再介入", "破前低立即止损，绝不摊平补仓")
         else -> emptyList()
     }
 }

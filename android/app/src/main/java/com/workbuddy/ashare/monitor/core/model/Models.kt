@@ -17,8 +17,16 @@ data class MarketSnapshot(
     val indices: List<IndexQuote> = emptyList(),
     val events: List<Map<String, Any>> = emptyList(),
     val alerts: List<AlertItem> = emptyList(),
-    val source: String = ""
-)
+    val source: String = "",
+    val expectedCount: Int = 0,   // 应抓取的指数总数
+    val missingCount: Int = 0     // 抓取失败/缺失的指数数（显式展示，不静默丢弃）
+) {
+    /** 数据完整性说明：如"6 项中 4 项缺失"，用于 UI 诚实提示。 */
+    val completenessText: String
+        get() = if (expectedCount <= 0) source
+                else if (missingCount == 0) "$source · $expectedCount/$expectedCount 完整"
+                else "$source · 仅 ${expectedCount - missingCount}/$expectedCount 项成功（$missingCount 项缺失）"
+}
 
 /** 周期窗口（财经日历规律）。 */
 data class SeasonWindow(

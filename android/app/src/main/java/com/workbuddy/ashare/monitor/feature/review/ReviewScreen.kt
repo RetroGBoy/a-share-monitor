@@ -96,12 +96,14 @@ fun ReviewScreen() {
                 SectionTitle("关联的正确读法", FinColors.Gold)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatPill("春躁↔全年相关", "+${bt.num("corrSpringYear")}", FinColors.Gold, Modifier.weight(1f))
+                    StatPill("春躁↔全年相关*", "+${bt.num("corrSpringYear")}", FinColors.Gold, Modifier.weight(1f))
                     StatPill("2月涨但全年跌", bt.str("springUpYearFall"), FinColors.Up, Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("春季躁动与信贷开门红、政策预期同时发生，统计上相关但相关≠因果。把它们当必然因果并据此重仓，是要避免的归因错误。",
                     color = FinColors.Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(bt.str("corrSpringYearNote"), color = FinColors.Up, fontSize = 11.sp, lineHeight = 16.sp)
             }
         }
         // 规则评级
@@ -118,6 +120,20 @@ fun ReviewScreen() {
                         Text(c.asString, color = FinColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(4.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+                // 本次严谨性复核新增：逐条披露统计真相（伪相关 / 样本外失效 / 基准扭曲 / 策略边界 / 左侧子策略）
+                listOf(
+                    "样本外失效" to bt.str("sampleOutsideNote"),
+                    "基准口径" to bt.str("baselineNote"),
+                    "策略引擎边界" to bt.str("strategyEngineNote"),
+                    "超跌左侧纠偏" to bt.str("leftNote")
+                ).forEach { (label, note) ->
+                    if (note.isNotBlank()) {
+                        Text("● $label", color = FinColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(note, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+                        Spacer(Modifier.height(6.dp))
+                    }
                 }
             }
         }

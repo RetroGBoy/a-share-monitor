@@ -5,6 +5,7 @@ import com.workbuddy.ashare.monitor.core.model.StrategyResult
 import com.workbuddy.ashare.monitor.core.network.SseApi
 import com.workbuddy.ashare.monitor.core.storage.AppPrefs
 import com.workbuddy.ashare.monitor.core.util.Format
+import com.workbuddy.ashare.monitor.core.util.mapConcurrent
 import com.workbuddy.ashare.monitor.domain.indicator.Indicators
 import com.workbuddy.ashare.monitor.domain.strategy.StrategyEngine
 
@@ -18,8 +19,7 @@ class GetStrategyUseCase(private val prefs: AppPrefs) {
             ?: throw IllegalStateException("日线接口暂不可用")
 
         val styleCodes = listOf("000688", "000852", "000016", "000300")
-        val styleMap = mutableMapOf<String, List<List<Any>>?>()
-        styleCodes.forEach { code -> styleMap[code] = SseApi.dayK(code, -25, -1) }
+        val styleMap = styleCodes.mapConcurrent { code -> code to SseApi.dayK(code, -25, -1) }.toMap()
 
         val ind: StrategyIndicators = Indicators.compute(kline)
             ?: throw IllegalStateException("日线数据不足（需≥61条）")

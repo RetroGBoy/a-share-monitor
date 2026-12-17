@@ -101,29 +101,33 @@ private fun dirOf(s: Int): Direction = when {
  * 五维影响判定：围绕业务/行业/供应链/基本面/未来预期，结合关键词给出确定方向。
  */
 fun judgeDimensions(text: String, region: String): List<DimensionVerdict> {
-    val s = score(text)
+    // 五维严格独立：每个维度只用本维度专属关键词的净分判定，不再用全局 score 打底。
+    // 这样可呈现真实张力（如"营收增长〔业务正〕但毛利率下滑〔基本面负〕"），
+    // 也避免"同一利好词被五个维度重复计分"的维度幻觉。本维度无证据 → 分化（信息不足）。
     // 业务：订单/中标/产品/销量相关
-    val bizS = s + kwDelta(text, listOf("订单", "中标", "销量", "客户", "产品", "营收", "业务"), listOf("亏损", "下滑", "退单"))
+    val bizS = kwDelta(text, listOf("订单", "中标", "销量", "客户", "产品", "营收", "业务", "大单"), listOf("亏损", "退单", "减产", "订单下滑"))
     // 行业：政策/景气/供需
-    val indS = s + kwDelta(text, listOf("景气", "政策", "扶持", "需求", "复苏", "国产替代"), listOf("产能过剩", "去产能", "反内卷", "监管"))
+    val indS = kwDelta(text, listOf("景气", "政策", "扶持", "需求", "复苏", "国产替代", "回暖"), listOf("产能过剩", "去产能", "反内卷", "监管", "收紧"))
     // 供应链：上游下游/卡脖子/价格
-    val supS = s + kwDelta(text, listOf("国产替代", "卡脖子", "供货", "涨价", "紧缺", "扩产"), listOf("断供", "制裁", "出口管制", "成本上升", "限供"))
+    val supS = kwDelta(text, listOf("国产替代", "卡脖子", "供货", "涨价", "紧缺", "扩产", "投产"), listOf("断供", "制裁", "出口管制", "成本上升", "限供"))
     // 基本面：业绩/财务
-    val funS = s + kwDelta(text, listOf("预增", "增长", "盈利", "毛利", "现金流"), listOf("预减", "亏损", "减值", "负债", "现金流恶化"))
+    val funS = kwDelta(text, listOf("预增", "增长", "盈利", "毛利改善", "净利润", "业绩预增"), listOf("预减", "亏损", "减值", "负债", "现金流恶化", "毛利率下滑", "业绩下滑"))
     // 未来预期：想象力/政策预期/资本开支
-    val expS = s + kwDelta(text, listOf("规划", "预期", "渗透率", "capex", "资本开支", "新品", "技术突破", "碳中和"), listOf("退坡", "透支", "见顶", "放缓"))
+    val expS = kwDelta(text, listOf("规划", "预期", "渗透率", "capex", "资本开支", "新品", "技术突破", "碳中和"), listOf("退坡", "透支", "见顶", "放缓"))
 
     val regionNote = when (region) {
         "海外" -> "（海外事件，经汇率/外资风险偏好传导至 A 股）"
         "全球联动" -> "（海内外共振，弹性放大）"
         else -> ""
     }
+    fun tail(s: Int, pos: String, neg: String) =
+        if (s > 0) pos else if (s < 0) neg else "缺乏本维度方向证据"
     return listOf(
-        DimensionVerdict("业务", dirOf(bizS), "订单/产品与营收端${if (bizS >= 0) "改善" else "承压"}$regionNote"),
-        DimensionVerdict("行业", dirOf(indS), "行业景气与政策${if (indS >= 0) "向上" else "向下"}$regionNote"),
-        DimensionVerdict("供应链", dirOf(supS), "供需与国产化环节${if (supS >= 0) "受益" else "受扰动"}$regionNote"),
-        DimensionVerdict("基本面", dirOf(funS), "业绩与财务质量${if (funS >= 0) "增强" else "走弱"}$regionNote"),
-        DimensionVerdict("未来预期", dirOf(expS), "中期想象空间${if (expS >= 0) "打开" else "收敛"}$regionNote")
+        DimensionVerdict("业务", dirOf(bizS), "订单/产品与营收端${tail(bizS, "改善", "承压")}$regionNote"),
+        DimensionVerdict("行业", dirOf(indS), "行业景气与政策${tail(indS, "向上", "向下")}$regionNote"),
+        DimensionVerdict("供应链", dirOf(supS), "供需与国产化环节${tail(supS, "受益", "受扰动")}$regionNote"),
+        DimensionVerdict("基本面", dirOf(funS), "业绩与财务质量${tail(funS, "增强", "走弱")}$regionNote"),
+        DimensionVerdict("未来预期", dirOf(expS), "中期想象空间${tail(expS, "打开", "收敛")}$regionNote")
     )
 }
 
@@ -143,16 +147,20 @@ fun decide(item: FeedItem): DecisionVerdict {
     val grade = gradeSource(item.source)
     val dims = judgeDimensions(text, region)
     val s = score(text)
+    val strongEvidence = kotlin.math.abs(s) >= 2
     val direction = when {
-        s >= 2 -> Direction.正面
-        s <= -2 -> Direction.负面
         s > 0 -> Direction.正面
         s < 0 -> Direction.负面
         else -> {
-            // 全部打平时，按五维多数方向定调，避免落到"中性"
+            // 零方向证据时不伪造极性：按五维多数方向定调，完全打平则判「分化」。
+            // 「分化」是三档确定方向之一（非"中性/待核查"），如实表达"缺乏单边证据"。
             val pos = dims.count { it.direction == Direction.正面 }
             val neg = dims.count { it.direction == Direction.负面 }
-            if (pos >= neg) Direction.正面 else Direction.负面
+            when {
+                pos > neg -> Direction.正面
+                neg > pos -> Direction.负面
+                else -> Direction.分化
+            }
         }
     }
     val posDim = dims.filter { it.direction == Direction.正面 }
@@ -162,10 +170,13 @@ fun decide(item: FeedItem): DecisionVerdict {
         Direction.负面 -> "主导驱动：${(negDim.ifEmpty { dims }).joinToString("、") { it.name }} 维度走弱"
         Direction.分化 -> "多空因素交织，业务与供应链方向不一致"
     }
+    // 确定性措辞需同时满足：一手法定披露 + 强方向证据（|score|>=2）。
+    // 一般资讯、弱证据一律降为"倾向"措辞，杜绝用算法制造不存在的确定性。
+    val canStateCertainty = grade == SourceGrade.一手法定披露 && strongEvidence
     val headline = when (direction) {
-        Direction.正面 -> "方向：正面 —— 该事件对相关持仓构成${if (grade == SourceGrade.一手法定披露) "确定性较高的正向催化" else "偏正向驱动"}"
-        Direction.负面 -> "方向：负面 —— 该事件对相关持仓构成${if (grade == SourceGrade.一手法定披露) "确定性较高的负向压制" else "偏负向风险"}"
-        Direction.分化 -> "方向：分化 —— 对不同环节影响相反，需区分敞口"
+        Direction.正面 -> "方向：正面 —— 该事件对相关持仓构成${if (canStateCertainty) "确定性较高的正向催化" else "偏正向驱动（倾向，非定论）"}"
+        Direction.负面 -> "方向：负面 —— 该事件对相关持仓构成${if (canStateCertainty) "确定性较高的负向压制" else "偏负向风险（倾向，非定论）"}"
+        Direction.分化 -> "方向：分化 —— 缺乏单边方向证据，对不同环节影响相反，需区分敞口"
     }
     val action = when (direction) {
         Direction.正面 -> "策略：持有或逢低加仓受益环节，跟踪量能是否确认（放量上攻则强化）"

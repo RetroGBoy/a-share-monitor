@@ -9,6 +9,7 @@ import com.workbuddy.ashare.monitor.core.network.SseApi
 import com.workbuddy.ashare.monitor.core.network.ThirdPartyQuoteApi
 import com.workbuddy.ashare.monitor.core.storage.AppPrefs
 import com.workbuddy.ashare.monitor.core.util.Format
+import com.workbuddy.ashare.monitor.core.util.mapConcurrent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
@@ -39,8 +40,8 @@ class HoldingRepository(private val prefs: AppPrefs) {
 
     private val gson = Gson()
     private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
         .build()
 
     // ---------- 持仓本地持久化 ----------
@@ -172,7 +173,7 @@ class HoldingRepository(private val prefs: AppPrefs) {
     }
 
     suspend fun quotes(holdings: List<Holding>): List<HoldingQuote> = withContext(Dispatchers.IO) {
-        holdings.map { quote(it.code) }
+        holdings.mapConcurrent { quote(it.code) }
     }
 
     // ---------- 重大变动（法定披露公告） ----------

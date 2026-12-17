@@ -3,6 +3,7 @@ package com.workbuddy.ashare.monitor.core.network
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.workbuddy.ashare.monitor.core.model.FeedItem
+import com.workbuddy.ashare.monitor.core.util.mapConcurrent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
@@ -32,8 +33,8 @@ object DynamicFeedApi {
     private const val CNINFO_QUERY = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
         .build()
     private val gson = Gson()
 
@@ -104,10 +105,13 @@ object DynamicFeedApi {
     }
 
     /** 新闻标题 -> 类别（政策 / 风险 / 其他），纯函数。 */
-    fun classifyNews(title: String): String = when {
-        Regex("政策|国常会|政治局|央行|证监会|降准|降息|财政|监管|规划|会议|发改委|工信部|国务院|监管总局").containsMatchIn(title) -> "政策"
-        Regex("风险|立案|处罚|退市|爆雷|违约|问询|警示|亏损|下调|减持|解禁|质押|冻结").containsMatchIn(title) -> "风险"
-        else -> "资讯"
+    fun classifyNews(title: String): String {
+        // 风险事件优先：一条"证监会立案调查"应归风险而非政策（立案/处罚是明确利空）。
+        val risk = Regex("立案|处罚|退市|爆雷|违约|问询|警示函|亏损|下调|减持|解禁|质押|冻结|风险提示")
+        if (risk.containsMatchIn(title)) return "风险"
+        val policy = Regex("政策|国常会|政治局|央行|证监会|降准|降息|财政|监管|规划|发改委|工信部|国务院|监管总局")
+        if (policy.containsMatchIn(title)) return "政策"
+        return "资讯"
     }
 
     /** 公告标题 -> 重大事项类别（一手公告分类，纯函数）。 */
@@ -173,11 +177,13 @@ object DynamicFeedApi {
      * 聚合全部动态源：新闻 + 减持/解禁/风险一手公告，按标题去重。
      */
     suspend fun fetchAll(): List<FeedItem> = withContext(Dispatchers.IO) {
-        val news = fetchNews()
-        val reduce = fetchNotices("减持", "减持")
-        val unlock = fetchNotices("限售股份上市流通", "解禁")
-        val risk = fetchNotices("风险提示", "风险")
-        val all = news + reduce + unlock + risk
+        val batches = listOf<suspend () -> List<FeedItem>>(
+            { fetchNews() },
+            { fetchNotices("减持", "减持") },
+            { fetchNotices("限售股份上市流通", "解禁") },
+            { fetchNotices("风险提示", "风险") }
+        ).mapConcurrent { it() }
+        val all = batches.flatten()
         val seen = HashSet<String>()
         all.filter { it.title.isNotBlank() && seen.add(it.title) }
     }

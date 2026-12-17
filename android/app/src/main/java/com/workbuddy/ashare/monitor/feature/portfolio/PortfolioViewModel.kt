@@ -27,6 +27,7 @@ import com.workbuddy.ashare.monitor.domain.analysis.boardsByCycle
 import com.workbuddy.ashare.monitor.domain.analysis.CycleBoard
 import com.workbuddy.ashare.monitor.domain.analysis.screenCoreStocks
 import com.workbuddy.ashare.monitor.domain.analysis.CoreStock
+import com.workbuddy.ashare.monitor.domain.strategy.PortfolioStrategyResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -54,6 +55,8 @@ data class PortfolioUiState(
     // 决策树后台：实时策略引擎输出（市场环境判定）
     val strategy: StrategyResult? = null,
     val strategyLoading: Boolean = false,
+    // 持仓组合策略（逐票评估 + 聚合），基于用户实际持仓而非只看大盘
+    val portfolioStrategy: PortfolioStrategyResult? = null,
     // 分析报告（持仓页底部）
     val cycleType: String = "全部",
     val corePosition: String = "全部",
@@ -73,6 +76,7 @@ class PortfolioViewModel : ViewModel() {
     private val repo: HoldingRepository = ServiceLocator.holdingRepository()
     private val feedRepo = ServiceLocator.feedRepository()
     private val strategyUseCase = ServiceLocator.strategyUseCase()
+    private val portfolioStrategyUseCase = ServiceLocator.portfolioStrategyUseCase()
 
     private val _ui = MutableStateFlow(PortfolioUiState(holdings = repo.loadHoldings()))
     val ui: StateFlow<PortfolioUiState> = _ui
@@ -85,13 +89,17 @@ class PortfolioViewModel : ViewModel() {
         refreshFeed()     // 数据链路动态化：进入即拉取实时资讯与重大事项
     }
 
-    /** 决策树起点：拉取指数一手日线 → 策略引擎 → 市场环境/仓位结论（后台数据）。 */
+    /** 决策树起点：拉取指数一手日线 → 策略引擎 → 市场环境；再对持仓逐票评估聚合成组合策略。 */
     fun loadStrategy() {
         _ui.value = _ui.value.copy(strategyLoading = true)
         viewModelScope.launch {
-            strategyUseCase().onSuccess {
-                _ui.value = _ui.value.copy(strategy = it, strategyLoading = false,
-                    volumeFund = analyzeVolumeFund(it.indicators))
+            strategyUseCase().onSuccess { market ->
+                _ui.value = _ui.value.copy(strategy = market, strategyLoading = false,
+                    volumeFund = analyzeVolumeFund(market.indicators))
+                // 持仓组合策略：基于用户实际持仓个股（第三方真实日线，逐票标注），大盘为背景
+                portfolioStrategyUseCase(repo.loadHoldings(), market).onSuccess { agg ->
+                    _ui.value = _ui.value.copy(portfolioStrategy = agg)
+                }
             }.onFailure { _ui.value = _ui.value.copy(strategyLoading = false) }
         }
     }
@@ -195,21 +203,21 @@ class PortfolioViewModel : ViewModel() {
         val list = repo.addHoldings(_ui.value.candidates.filter { it.code.isNotBlank() })
         _ui.value = _ui.value.copy(holdings = list, candidates = emptyList(), ocrRawText = "",
             message = "已导入 ${list.size} 只持仓，行情将自动刷新")
-        refreshQuotes(); refreshTags(); rebuildMonthly()
+        refreshQuotes(); refreshTags(); rebuildMonthly(); loadStrategy()
     }
 
     // ---------- 手动录入 ----------
     fun addManual(h: Holding) {
         val list = repo.addHoldings(listOf(h))
         _ui.value = _ui.value.copy(holdings = list, message = "已添加 ${h.code}")
-        refreshQuotes(); refreshTags(); rebuildMonthly()
+        refreshQuotes(); refreshTags(); rebuildMonthly(); loadStrategy()
     }
 
     fun removeHolding(code: String) {
         val list = repo.removeHolding(code)
         val q = _ui.value.quotes.toMutableMap(); q.remove(code)
         _ui.value = _ui.value.copy(holdings = list, quotes = q, message = "已移除 $code")
-        refreshTags(); rebuildMonthly()
+        refreshTags(); rebuildMonthly(); loadStrategy()
     }
 
     // ---------- 一手行情 ----------

@@ -42,6 +42,7 @@ import com.workbuddy.ashare.monitor.core.model.HoldingQuote
 import com.workbuddy.ashare.monitor.core.model.ImpactAnalysis
 import com.workbuddy.ashare.monitor.core.model.MonthlyEvent
 import com.workbuddy.ashare.monitor.core.model.StrategyResult
+import com.workbuddy.ashare.monitor.domain.strategy.PortfolioStrategyResult
 import com.workbuddy.ashare.monitor.domain.analysis.POLICY_RULES
 import com.workbuddy.ashare.monitor.domain.analysis.riskCategories
 import com.workbuddy.ashare.monitor.domain.analysis.cycleTypeNames
@@ -60,6 +61,12 @@ import java.io.File
 fun PortfolioScreen(vm: PortfolioViewModel) {
     val st by vm.ui.collectAsState()
     val context = LocalContext.current
+    // 手动录入空白表单状态（不再写死示例持仓）
+    var showManualForm by remember { mutableStateOf(false) }
+    var mCode by remember { mutableStateOf("") }
+    var mName by remember { mutableStateOf("") }
+    var mQty by remember { mutableStateOf("") }
+    var mCost by remember { mutableStateOf("") }
     val tfColors = TextFieldDefaults.colors(
         focusedContainerColor = FinColors.Surface2, unfocusedContainerColor = FinColors.Surface2,
         focusedTextColor = FinColors.Text, unfocusedTextColor = FinColors.Text,
@@ -96,6 +103,19 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
             ) { st.strategy?.let { DecisionTree(it) } }
         }
 
+        // 持仓组合策略（基于用户实际持仓逐票评估）
+        item {
+            val agg = st.portfolioStrategy
+            if (agg != null) PortfolioStrategyCard(agg) else {
+                SectionCard(accent = FinColors.Gold) {
+                    SectionTitle("持仓组合策略", FinColors.Gold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("导入持仓后，将逐票评估并聚合成组合仓位建议（大盘仅作背景）。",
+                        color = FinColors.Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+
         // ① 导入
         item {
             SectionCard(accent = FinColors.Blue) {
@@ -104,7 +124,29 @@ fun PortfolioScreen(vm: PortfolioViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PrimaryButton("拍照识别", { takePhoto.launch(cameraUri) }, enabled = !st.ocrRunning)
                     GhostButton("相册", { pickImage.launch("image/*") })
-                    GhostButton("手动", { vm.addManual(Holding(code = "510300", name = "300ETF", qty = 1000.0, cost = 3.9, source = "manual")) })
+                    GhostButton("手动", { showManualForm = !showManualForm })
+                }
+                androidx.compose.animation.AnimatedVisibility(visible = showManualForm,
+                    enter = fadeIn(tween(250)) + expandVertically(tween(250))) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(mCode, { mCode = it }, label = { Text("股票代码") }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(mName, { mName = it }, label = { Text("名称（可留空，行情回填）") }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth())
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(mQty, { mQty = it }, label = { Text("数量") }, singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = tfColors, modifier = Modifier.weight(1f))
+                            OutlinedTextField(mCost, { mCost = it }, label = { Text("成本价") }, singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), colors = tfColors, modifier = Modifier.weight(1f))
+                        }
+                        PrimaryButton("确认添加", {
+                            val code = mCode.trim()
+                            val qty = mQty.toDoubleOrNull() ?: 0.0
+                            val cost = mCost.toDoubleOrNull() ?: 0.0
+                            if (code.isNotBlank() && qty > 0 && cost > 0) {
+                                vm.addManual(Holding(code = code, name = mName.trim(), qty = qty, cost = cost, source = "manual"))
+                                mCode = ""; mName = ""; mQty = ""; mCost = ""; showManualForm = false
+                            } else vm.consumeMessage()
+                        })
+                    }
                 }
                 if (st.ocrRunning) {
                     Spacer(Modifier.height(10.dp))
@@ -361,6 +403,52 @@ private fun DecisionTree(r: StrategyResult) {
             Spacer(Modifier.height(10.dp))
             Text("行动要点", color = FinColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             r.actions.take(3).forEach { Text("· $it", color = FinColors.Text, fontSize = 11.sp, lineHeight = 16.sp) }
+        }
+    }
+}
+
+/** 持仓组合策略卡：基于用户实际持仓逐票评估，木桶效应取最保守档。 */
+@Composable
+private fun PortfolioStrategyCard(agg: PortfolioStrategyResult) {
+    SectionCard(accent = FinColors.Blue) {
+        SectionTitle("持仓组合策略（逐票评估）", FinColors.Blue)
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(FinColors.Blue.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Text("组", color = FinColors.Blue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("综合状态：${agg.combinedState}", color = FinColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("组合仓位：${agg.positionRange}", color = FinColors.Gold, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(agg.note, color = FinColors.Muted, fontSize = 10.5.sp, lineHeight = 15.sp)
+        if (agg.stateCounts.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("持仓状态分布", color = FinColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            val label = mapOf("attack" to "进攻", "lean" to "偏多", "range" to "震荡", "left" to "左侧", "defend" to "防守", "avoid" to "避险")
+            agg.stateCounts.toList().sortedByDescending { it.second }.forEach { (k, v) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("${label[k] ?: k}：$v 只", color = FinColors.Text, fontSize = 10.5.sp)
+                }
+            }
+        }
+        if (agg.perStock.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("逐票结论", color = FinColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            val label = mapOf("attack" to "进攻", "lean" to "偏多", "range" to "震荡", "left" to "左侧", "defend" to "防守", "avoid" to "避险")
+            agg.perStock.forEach { r ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(r.indicators.index, color = FinColors.Text, fontSize = 10.5.sp, modifier = Modifier.weight(1f))
+                    Text("${label[r.stateKey] ?: r.stateKey} ${r.score}分", color = scoreColor(r.score), fontSize = 10.5.sp)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("个股日线来源：新浪财经（第三方真实行情，非交易所一手）；抓取失败个股已跳过。",
+                color = FinColors.Faint, fontSize = 9.5.sp, lineHeight = 13.sp)
         }
     }
 }

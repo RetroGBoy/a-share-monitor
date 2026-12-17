@@ -33,8 +33,8 @@ object ThirdPartyQuoteApi {
     const val SOURCE_SINA = "新浪财经行情（第三方真实行情，非交易所一手）"
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
         .build()
 
     /** A 股代码 -> 行情平台市场前缀。沪市 sh / 深市 sz / 北交所 bj。 */

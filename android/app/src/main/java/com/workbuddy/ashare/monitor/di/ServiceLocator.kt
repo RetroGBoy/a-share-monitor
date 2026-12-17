@@ -7,6 +7,7 @@ import com.workbuddy.ashare.monitor.data.repository.MarketRepository
 import com.workbuddy.ashare.monitor.data.repository.HoldingRepository
 import com.workbuddy.ashare.monitor.data.repository.FeedRepository
 import com.workbuddy.ashare.monitor.domain.usecase.GetStrategyUseCase
+import com.workbuddy.ashare.monitor.domain.usecase.GetPortfolioStrategyUseCase
 import com.workbuddy.ashare.monitor.ota.OtaManager
 import com.workbuddy.ashare.monitor.ota.OtaPushManager
 
@@ -18,6 +19,7 @@ object ServiceLocator {
     private var holdingRepo: HoldingRepository? = null
     private var feedRepo: FeedRepository? = null
     private var strategyUseCase: GetStrategyUseCase? = null
+    private var portfolioStrategyUseCase: GetPortfolioStrategyUseCase? = null
     private var otaManager: OtaManager? = null
     private var otaPushManager: OtaPushManager? = null
 
@@ -46,6 +48,10 @@ object ServiceLocator {
 
     fun strategyUseCase(): GetStrategyUseCase = strategyUseCase ?: synchronized(this) {
         GetStrategyUseCase(prefs()).also { strategyUseCase = it }
+    }
+
+    fun portfolioStrategyUseCase(): GetPortfolioStrategyUseCase = portfolioStrategyUseCase ?: synchronized(this) {
+        GetPortfolioStrategyUseCase().also { portfolioStrategyUseCase = it }
     }
 
     fun otaManager(): OtaManager = otaManager ?: synchronized(this) {

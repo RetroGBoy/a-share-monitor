@@ -116,7 +116,8 @@ fun AlertScreen(vm: AlertViewModel, onOpenPortfolio: () -> Unit = {}) {
                             if (up) FinColors.Up else FinColors.Down)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text("来源：${snapshot.source}", color = FinColors.Faint, fontSize = 10.sp)
+                    Text("来源：${snapshot.completenessText}",
+                        color = if (snapshot.missingCount > 0) FinColors.Gold else FinColors.Faint, fontSize = 10.sp)
                 }
             }
         }

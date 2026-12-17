@@ -72,7 +72,7 @@
   <div class="hero">
     <div class="icon"><img src="app-icon.webp" alt="App 图标"></div>
     <h1>A股全景监测</h1>
-    <span class="ver"><span class="dot"></span> v17 · code 17</span>
+    <span class="ver"><span class="dot"></span> v18 · code 18</span>
   </div>
 
   <div class="card">
@@ -92,6 +92,7 @@
   <div class="card">
     <h2>本次更新</h2>
     <ul class="chg">
+      <li>OTA 即时性修复：manifest 请求带时间戳破 raw CDN 缓存，发布新版后立即提示升级</li>
       <li>内容重要性分级 P0–P3：仅持仓相关紧急/重要事件(P0/P1)以系统通知打断，其余仅看板展示，可按开关控制</li>
       <li>反常识信号（严格理论论证）：利好兑现风险 / 利空出尽机会，遵循 Sell on the News(2009)/预期差PEAD/过度反应反转</li>
       <li>四条件判据 C1-C4（强证据+已充分预期+正式落地+放量），利空出尽需额外"好于预期"证据，硬风险绝不包装为机会</li>
@@ -100,7 +101,7 @@
     </ul>
   </div>
 
-  <a class="dl" href="https://github.com/RetroGBoy/a-share-monitor/releases/download/v17/A-share-monitor-v17.apk">
+  <a class="dl" href="https://github.com/RetroGBoy/a-share-monitor/releases/download/v18/A-share-monitor-v18.apk">
     立即下载安装 APK
     <small>50 MB · 含离线中文 OCR 模型，点击后等待下载完成</small>
   </a>
@@ -108,7 +109,7 @@
     <span>发布于 2026-12-17</span>
     <span>Android 8.0+</span>
   </div>
-  <div class="md5" id="md5" title="点击复制 MD5">MD5: 422105209b08c20b576dbb1eed94c7d5（点击复制）</div>
+  <div class="md5" id="md5" title="点击复制 MD5">MD5: e578c1548e1b67b948251c551ae31866（点击复制）</div>
 
   <div class="card" style="margin-top:16px">
     <h2>安装步骤</h2>
@@ -133,7 +134,7 @@
 </div>
 <script>
   document.getElementById('md5').addEventListener('click',function(){
-    var t='422105209b08c20b576dbb1eed94c7d5';
+    var t='e578c1548e1b67b948251c551ae31866';
     if(navigator.clipboard) navigator.clipboard.writeText(t);
     else {var i=document.createElement('textarea');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();}
     this.textContent='MD5 已复制 ✓';

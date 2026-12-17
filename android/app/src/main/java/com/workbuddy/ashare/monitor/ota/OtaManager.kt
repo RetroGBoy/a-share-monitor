@@ -104,7 +104,8 @@ class OtaManager(private val ctx: Context, private val prefs: AppPrefs) {
     // ===== 检查更新 =====
     suspend fun checkUpdate(): Result<UpdateInfo> = withContext(Dispatchers.IO) {
         runCatching {
-            val json = httpGet("${serverUrl()}/manifest.json")
+            // 带时间戳破 raw 的 CDN 缓存，确保发布后立即可见新版本
+            val json = httpGet(OtaProtocol.manifestUrl(serverUrl(), System.currentTimeMillis()))
             val map: Map<String, Any> = gson.fromJson(json, Map::class.java) as Map<String, Any>
             val serverCode = (map["apkCode"] as? Number)?.toInt() ?: 0
             val current = appInfo().versionCode

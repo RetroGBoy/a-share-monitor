@@ -35,6 +35,17 @@ object OtaProtocol {
         return ApkInfo(url, version, md5.ifEmpty { null })
     }
 
+    /**
+     * 拼 manifest 请求地址，并带时间戳参数破 CDN 缓存。
+     * GitHub raw.githubusercontent.com 对 main 分支路径有边缘缓存，发布新版后旧 manifest 可能残留数分钟，
+     * 导致用户收不到 OTA 提示。带唯一时间戳可强制回源，确保拿到最新清单。
+     */
+    fun manifestUrl(serverRaw: String, nowMillis: Long): String {
+        val base = serverRaw.trim().trimEnd('/')
+        val sep = if (base.contains("?")) "&" else "?"
+        return "$base/manifest.json${sep}t=$nowMillis"
+    }
+
     /** 下载进度百分比（0-100），避免除零。 */
     fun progressPercent(downloaded: Long, total: Long): Int =
         if (total <= 0) 0 else ((downloaded * 100) / total).toInt().coerceIn(0, 100)

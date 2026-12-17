@@ -1,26 +1,26 @@
 {
-  "apkVersion": "10",
-  "apkCode": 10,
-  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v10/A-share-monitor-v10.apk",
-  "apkMd5": "2070a4003a1d56bb85620b8056329239",
-  "apkSize": 57323539,
+  "apkVersion": "11",
+  "apkCode": 11,
+  "apkUrl": "https://github.com/RetroGBoy/a-share-monitor/releases/download/v11/A-share-monitor-v11.apk",
+  "apkMd5": "6c11576cea6e7965977e8859bc65248f",
+  "apkSize": 57339923,
   "webVersion": "",
   "webUrl": "",
   "webMd5": "",
   "webSize": 0,
   "minApkCode": 1,
   "forceWeb": false,
-  "publishedAt": "2026-12-17 07:34:31",
+  "publishedAt": "2026-12-17 08:14:54",
   "push": {
     "enabled": true,
     "wsPath": "/ws",
     "note": "WebSocket 长连接推送；发布新版本调用 POST /api/publish 主动广播"
   },
   "changelog": [
-    "OTA系统页新增「下载并安装更新」按钮，检查到新版本可一键下载(带进度/MD5校验)并拉起安装，授权后可直接安装",
-    "行情兜底：交易所一手(上交所行情云/深交所官网)未返回时，回落腾讯财经/新浪财经真实成交数据，覆盖沪深北A股与场内基金，逐条标注第三方来源不冒充一手",
-    "产业链关键环节迁移至分析引擎页；新增信用/经济/康波周期×产业板块×核心利润/关键位置A股标的(静态样本需核查)",
-    "策略新增量能比(成交量/波动)、资金增量缩量推断与资金来源来龙去脉(含一手核查渠道)",
-    "88项测试全通过"
+    "数据链路全动态：持仓页与财经日历进入即联网拉取、可手动刷新，新闻/政策/减持/解禁/风险不再写死",
+    "新增动态资讯源：新浪财经滚动新闻(政策/风险实时分类) + 巨潮法定披露按关键词查询减持/解禁/风险一手公告，逐条标注来源",
+    "月度重大事项与风险全景：按月份聚合、关联持仓、条件句研判，风险减持解禁政策全展示",
+    "分析报告移至持仓页底部：周期产业/核心利润标的/量能资金结构决策参考",
+    "97项测试全通过"
   ]
 }

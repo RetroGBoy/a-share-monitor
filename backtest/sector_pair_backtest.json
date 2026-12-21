@@ -1,0 +1,261 @@
+{
+  "中证有色": {
+    "code": "sh000819",
+    "sample": "2012-05~2026-12",
+    "n_months": 176,
+    "W120_three": {
+      "cur_pct": 42.5,
+      "strategy": {
+        "cum": 28.9,
+        "ann": 5.7,
+        "mdd": 18.8,
+        "win": 36.4
+      },
+      "benchmark": {
+        "cum": 13.5,
+        "ann": 2.8,
+        "mdd": 43.3,
+        "win": 43.6
+      },
+      "excess": 15.4,
+      "full_months": 7.0
+    },
+    "W120_two": {
+      "cur_pct": 42.5,
+      "strategy": {
+        "cum": 42.4,
+        "ann": 8.0,
+        "mdd": 15.3,
+        "win": 20.0
+      },
+      "benchmark": {
+        "cum": 13.5,
+        "ann": 2.8,
+        "mdd": 43.3,
+        "win": 43.6
+      },
+      "excess": 28.9,
+      "full_months": 36.0
+    },
+    "W60_three": {
+      "cur_pct": 33.9,
+      "strategy": {
+        "cum": 59.0,
+        "ann": 5.0,
+        "mdd": 37.6,
+        "win": 40.9
+      },
+      "benchmark": {
+        "cum": 66.7,
+        "ann": 5.5,
+        "mdd": 50.8,
+        "win": 47.8
+      },
+      "excess": -7.7,
+      "full_months": 28.0
+    },
+    "W60_two": {
+      "cur_pct": 33.9,
+      "strategy": {
+        "cum": 129.0,
+        "ann": 9.0,
+        "mdd": 26.3,
+        "win": 25.2
+      },
+      "benchmark": {
+        "cum": 66.7,
+        "ann": 5.5,
+        "mdd": 50.8,
+        "win": 47.8
+      },
+      "excess": 62.3,
+      "full_months": 48.0
+    },
+    "bins": {
+      "20-40": {
+        "n": 20,
+        "mean": 42.1,
+        "win": 90.0
+      },
+      "40-60": {
+        "n": 17,
+        "mean": 4.2,
+        "win": 23.5
+      },
+      "60-80": {
+        "n": 3,
+        "mean": -1.8,
+        "win": 33.3
+      },
+      ">80": {
+        "n": 4,
+        "mean": -15.9,
+        "win": 25.0
+      }
+    },
+    "avoid_high_only": {
+      "W120": {
+        "strategy": {
+          "cum": 2.3,
+          "ann": 0.5,
+          "mdd": 36.9,
+          "win": 36.4
+        },
+        "benchmark": {
+          "cum": 13.5,
+          "ann": 2.8,
+          "mdd": 43.3,
+          "win": 43.6
+        },
+        "excess": -11.2
+      },
+      "W60": {
+        "strategy": {
+          "cum": 25.9,
+          "ann": 2.4,
+          "mdd": 47.5,
+          "win": 40.9
+        },
+        "benchmark": {
+          "cum": 66.7,
+          "ann": 5.5,
+          "mdd": 50.8,
+          "win": 47.8
+        },
+        "excess": -40.8
+      }
+    }
+  },
+  "中证能源": {
+    "code": "sh000928",
+    "sample": "2009-07~2026-12",
+    "n_months": 210,
+    "W120_three": {
+      "cur_pct": 86.7,
+      "strategy": {
+        "cum": 64.9,
+        "ann": 7.0,
+        "mdd": 23.4,
+        "win": 37.1
+      },
+      "benchmark": {
+        "cum": 87.6,
+        "ann": 8.8,
+        "mdd": 23.4,
+        "win": 53.9
+      },
+      "excess": -22.7,
+      "full_months": 29.0
+    },
+    "W120_two": {
+      "cur_pct": 86.7,
+      "strategy": {
+        "cum": 50.2,
+        "ann": 5.6,
+        "mdd": 23.4,
+        "win": 14.6
+      },
+      "benchmark": {
+        "cum": 87.6,
+        "ann": 8.8,
+        "mdd": 23.4,
+        "win": 53.9
+      },
+      "excess": -37.4,
+      "full_months": 34.0
+    },
+    "W60_three": {
+      "cur_pct": 81.1,
+      "strategy": {
+        "cum": 50.3,
+        "ann": 3.3,
+        "mdd": 44.7,
+        "win": 35.6
+      },
+      "benchmark": {
+        "cum": 72.1,
+        "ann": 4.5,
+        "mdd": 57.4,
+        "win": 53.0
+      },
+      "excess": -21.8,
+      "full_months": 49.0
+    },
+    "W60_two": {
+      "cur_pct": 81.1,
+      "strategy": {
+        "cum": 25.8,
+        "ann": 1.9,
+        "mdd": 41.6,
+        "win": 25.5
+      },
+      "benchmark": {
+        "cum": 72.1,
+        "ann": 4.5,
+        "mdd": 57.4,
+        "win": 53.0
+      },
+      "excess": -46.3,
+      "full_months": 52.0
+    },
+    "bins": {
+      "<20": {
+        "n": 25,
+        "mean": 21.8,
+        "win": 72.0
+      },
+      "20-40": {
+        "n": 5,
+        "mean": 21.7,
+        "win": 100.0
+      },
+      "40-60": {
+        "n": 7,
+        "mean": 8.6,
+        "win": 100.0
+      },
+      "60-80": {
+        "n": 27,
+        "mean": 16.0,
+        "win": 85.2
+      },
+      ">80": {
+        "n": 14,
+        "mean": -4.7,
+        "win": 28.6
+      }
+    },
+    "avoid_high_only": {
+      "W120": {
+        "strategy": {
+          "cum": 99.0,
+          "ann": 9.7,
+          "mdd": 23.4,
+          "win": 37.1
+        },
+        "benchmark": {
+          "cum": 87.6,
+          "ann": 8.8,
+          "mdd": 23.4,
+          "win": 53.9
+        },
+        "excess": 11.4
+      },
+      "W60": {
+        "strategy": {
+          "cum": 78.1,
+          "ann": 4.8,
+          "mdd": 57.4,
+          "win": 35.6
+        },
+        "benchmark": {
+          "cum": 72.1,
+          "ann": 4.5,
+          "mdd": 57.4,
+          "win": 53.0
+        },
+        "excess": 6.0
+      }
+    }
+  }
+}
